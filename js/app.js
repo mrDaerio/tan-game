@@ -88,12 +88,14 @@
       const ok = ready(s.id), best = ok ? Board.myBest(s.id) : 0;
       return `<button class="stage${s.final ? " final" : ""}" data-id="${s.id}" ${ok ? "" : "disabled"}>
         ${ICON[s.id]}<span class="era">${esc(s.era)}</span><h3>${esc(s.title)}</h3><span>${esc(s.text)}</span>
-        <span class="best">${ok ? `<span>Record: ${best}</span><span class="play">Gioca</span>` : '<span class="lock">In arrivo</span>'}</span>
+        <span class="best">${ok ? `<span>Record: ${Board.loading ? "…" : best}</span><span class="play">Gioca</span>` : '<span class="lock">In arrivo</span>'}</span>
       </button>`;
     }).join("");
     const tot = STAGES.filter((s) => ready(s.id)).reduce((a, s) => a + Board.myBest(s.id), 0);
-    $("#totalMine").textContent = `I tuoi punti totali: ${tot}`;
+    $("#totalMine").textContent = `I tuoi punti totali: ${Board.loading ? "…" : tot}`;
     $("#mute").textContent = Audio.muted ? "Audio: no" : "Audio: sì";
+    // rilegge i record dal database e ridisegna se sono cambiati (es. partite cancellate dall'admin)
+    Board.refreshMine().then((changed) => { if (changed && $("#hub").classList.contains("on")) renderHub(); });
   }
   $("#path").addEventListener("click", (e) => { const b = e.target.closest(".stage"); if (b && !b.disabled) openGame(b.dataset.id); });
   $("#rename").addEventListener("click", () => show("title"));
@@ -124,6 +126,7 @@
 
   async function onEnd(g, score, summary) {
     // la musica della partita continua sul riepilogo; cambia quando torni a mappa o classifica
+    await Board.refreshMine();
     const prev = Board.myBest(curId);
     const okSend = await Board.submit(curId, Player.name, score);
     const rec = score > prev;

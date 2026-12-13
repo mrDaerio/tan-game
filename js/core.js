@@ -351,9 +351,26 @@
     backend() { const c = CONFIG.leaderboard; return c.type === "supabase" && c.supabaseUrl && c.supabaseAnonKey ? Supa : Local; },
     get shared() { return this.backend() === Supa; },
     async submit(game, name, score) {
-      Local.submit(game, name, score); // copia locale per il "tuo record"
-      if (this.shared) { try { await Supa.submit(game, name, score); } catch (e) { console.warn(e); return false; } }
+      Local.submit(game, name, score); // copia locale: serve solo se il database non risponde
+      if (this.shared) {
+        try { await Supa.submit(game, name, score); } catch (e) { console.warn(e); return false; }
+        if (this.mine && this.mineFor === name) this.mine.push({ game, score: Math.round(score) });
+      }
       return true;
+    },
+    // I tuoi record vengono dal database (così se l'admin cancella le partite, spariscono anche i record).
+    mine: null, mineFor: null, failed: false,
+    // true finché i record del database non sono arrivati (la mappa mostra "…" invece del vecchio numero)
+    get loading() { return this.shared && !this.failed && !(this.mine && this.mineFor === Player.name); },
+    async refreshMine() {
+      if (!this.shared || !Player.name) return false;
+      try {
+        const r = await fetch(Supa.url("scores?select=game,score&name=eq." + encodeURIComponent(Player.name) + "&limit=5000"), { headers: Supa.h() });
+        if (!r.ok) throw new Error("scores " + r.status);
+        const rows = await r.json(), before = JSON.stringify(this.mineFor === Player.name ? this.mine : null);
+        this.mine = rows; this.mineFor = Player.name; this.failed = false;
+        return JSON.stringify(rows) !== before;
+      } catch (e) { console.warn("record non letti dal database", e); const was = this.failed; this.failed = true; return !was; }
     },
     // Migliore punteggio per persona e gioco; totale = somma dei migliori.
     async tables() {
@@ -372,7 +389,10 @@
       for (const g in best) out[g] = sort(best[g]);
       return out;
     },
-    myBest(game) { return Local.all().filter((r) => r.game === game && r.name === Player.name).reduce((m, r) => Math.max(m, r.score), 0); },
+    myBest(game) {
+      const rows = this.shared && this.mine && this.mineFor === Player.name ? this.mine : Local.all().filter((r) => r.name === Player.name);
+      return rows.filter((r) => r.game === game).reduce((m, r) => Math.max(m, r.score), 0);
+    },
   };
 
   const Player = { get name() { return Store.get("name", ""); }, set name(v) { Store.set("name", v); } };
