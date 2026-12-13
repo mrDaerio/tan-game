@@ -72,6 +72,15 @@
     { key: "souls_win", group: "Tan Souls", type: "list", label: "Frasi quando vinci", where: "Sotto la scritta BUG RISOLTO", def: ["Ticket chiuso. Ne sono stati aperti altri 12.", "Merge approvato.", "In produzione regna la pace. Per ora."] },
     { key: "memes_souls", group: "Tan Souls", type: "list", label: "Frasi di inizio e fine", where: "Schermata delle istruzioni e schermata finale", def: ["Preparati a morire. In loop.", "Rotolare è sempre la risposta.", "Lode al caffè!", "Il boss ha 500 errori e nessun test."] },
 
+    // ---------- Softair ----------
+    { key: "music_softair", group: "Softair", type: "audio", label: "Musica della partita", where: "Suona per tutta la partita di softair (vuoto = nessuna musica)", def: "" },
+    { key: "softair_boss_name", group: "Softair", type: "text", label: "Nome del boss finale", where: "Annuncio dopo la terza ondata, sopra la sua testa, riepilogo finale", def: "IL CAMPER" },
+    { key: "softair_boss_face", group: "Softair", type: "face", label: "Faccia del boss finale", where: "Sulla testa del boss (vuoto = maschera e occhiali da softair)", def: "" },
+    { key: "softair_kill", group: "Softair", type: "list", label: "Frasi quando colpisci qualcuno", where: "Sopra l'avversario colpito", def: ["COLPITO!", "Alza la mano!", "Chiamalo!", "Fuori!", "Torna al respawn."] },
+    { key: "softair_hit_me", group: "Softair", type: "list", label: "Frasi quando colpiscono Tan", where: "Al centro dello schermo quando perdi una vita", def: ["COLPITO! (Tan alza la mano, onesto)", "Era di rimbalzo, giuro.", "Mi ha preso la borraccia.", "Ok, questo l'ho sentito."] },
+    { key: "softair_zombie", group: "Softair", type: "list", label: "Frasi per chi non chiama i colpi", where: "Sopra gli avversari che vanno colpiti due volte, al primo colpo", def: ["Non lo chiama!", "Zombie!", "Ma l'hai sentito?!", "Non me l'ha preso..."] },
+    { key: "memes_softair", group: "Softair", type: "list", label: "Frasi di inizio e fine", where: "Schermata delle istruzioni e schermata finale", def: ["Pallini bio, cattiveria no.", "Il compleanno si festeggia sul campo.", "Chi chiama i colpi è un signore.", "Domenica mattina, sveglia alle 6, felicità."] },
+
     // ---------- Mappa ----------
     ...STAGE_DEF.flatMap(([id, era, title, text]) => [
       { key: `stage_${id}_title`, group: "Mappa", type: "text", label: `${title}: titolo`, where: "Mappa delle fasi, titolo della carta; anche in alto durante il gioco", def: title },

@@ -209,7 +209,7 @@
     // ombra e bersaglio dello schianto
     ctx.fillStyle = "rgba(0,0,0,.4)"; ctx.beginPath(); ctx.ellipse(x, GROUND + 6, 120 + B.y * 0.2, 14, 0, 0, 7); ctx.fill();
     if (B.atk === "slam" && (B.state === "wind" || B.state === "act")) { ctx.strokeStyle = "rgba(255,80,60,.7)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(B.tx, GROUND + 6, 160, 18, 0, 0, 7); ctx.stroke(); }
-    ctx.save(); ctx.translate(x, y); if (dead) { ctx.globalAlpha = Math.max(0, 1 - B.t / 2.5); ctx.rotate(Math.min(1, B.t) * 0.3 * f); }
+    ctx.save(); ctx.translate(x, y); if (B.flash > 0) ctx.globalAlpha = 0.5; if (dead) { ctx.globalAlpha = Math.max(0, 1 - B.t / 2.5); ctx.rotate(Math.min(1, B.t) * 0.3 * f); }
     // zampe
     ctx.strokeStyle = "#1a0e0c"; ctx.lineWidth = 9; ctx.lineCap = "round";
     for (let i = 0; i < 3; i++) {
@@ -226,7 +226,7 @@
     // testa
     const hx = f * 125, hy = -85;
     ctx.fillStyle = "#3a1410"; ctx.beginPath(); ctx.ellipse(hx, hy, 48, 40, 0, 0, 7); ctx.fill();
-    const bf = images.souls_boss_face;
+    const bf = C.get("souls_boss_face") && images.souls_boss_face;
     if (bf) { ctx.save(); ctx.beginPath(); ctx.ellipse(hx, hy, 40, 34, 0, 0, 7); ctx.clip(); ctx.drawImage(bf, hx - 40, hy - 46, 80, 95); ctx.restore(); }
     // occhi
     const glow = tele ? (Math.sin(t * 40) > 0 ? "#fff36b" : "#ff3b2f") : "#ffcf3f";
@@ -238,7 +238,6 @@
     ctx.beginPath(); ctx.moveTo(hx + f * 40, hy + 10); ctx.quadraticCurveTo(hx + f * (70 + m * 30), hy + 20, hx + f * (60 + m * 40), hy + 40); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(hx + f * 40, hy + 22); ctx.quadraticCurveTo(hx + f * (65 + m * 30), hy + 40, hx + f * (50 + m * 40), hy + 56); ctx.stroke();
     ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(hx, hy - 36); ctx.quadraticCurveTo(hx + f * 20, hy - 90, hx + f * 60, hy - 100 + Math.sin(t * 5) * 6); ctx.moveTo(hx - f * 10, hy - 36); ctx.quadraticCurveTo(hx - f * 5, hy - 95, hx + f * 25, hy - 115 + Math.cos(t * 5) * 6); ctx.stroke();
-    if (B.flash > 0) { ctx.globalCompositeOperation = "source-atop"; ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.fillRect(-200, -220, 400, 230); ctx.globalCompositeOperation = "source-over"; }
     ctx.restore();
     // proiettili
     for (const s of B.shots) {
