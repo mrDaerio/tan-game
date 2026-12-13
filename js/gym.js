@@ -19,7 +19,7 @@
       ex: 0, phase: "intro", t: 0, score: 0, gymSaid: 0, pop: new A.Popups(),
       reps: [0, 0, 0], muscle: 1, face: "face_main", faceT: 0, shake: 0,
       // curl
-      cur: 0, curDir: 1, curSpeed: 0.9, zone: 0.5, zoneW: 0.16, combo: 0, curlAnim: 0, curlSide: 1,
+      cur: 0, curDir: 1, curSpeed: 0.42, zone: 0.5, zoneW: 0.4, combo: 0, curlAnim: 0, curlSide: 1,
       // press
       prog: 0, wIdx: 0, pressAnim: 0,
       // squat
@@ -68,7 +68,7 @@
       if (d < S.zoneW * 0.25) { S.combo++; rep(50 * Math.min(S.combo, 6), "PERFETTO x" + S.combo); }
       else if (d < S.zoneW * 0.5) { S.combo++; rep(25 * Math.min(S.combo, 6), "Buono"); }
       else { S.combo = 0; react(false, "Il manubrio ha vinto"); A.sfx("bad"); }
-      if (d < S.zoneW * 0.5) { S.curlAnim = 1; S.curlSide *= -1; S.zone = rnd(0.15, 0.85); S.curSpeed = Math.min(2.4, S.curSpeed + 0.1); S.zoneW = Math.max(0.09, S.zoneW - 0.005); }
+      if (d < S.zoneW * 0.5) { S.curlAnim = 1; S.curlSide *= -1; S.zone = rnd(0.15, 0.85); S.curSpeed = Math.min(2.4, S.curSpeed + 0.13); S.zoneW = Math.max(0.1, S.zoneW - 0.035); }
     }
   }
   function press(dt) {

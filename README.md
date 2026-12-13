@@ -73,7 +73,27 @@ create policy "content: scrive solo admin" on public.content for all to authenti
 insert into storage.buckets (id, name, public, file_size_limit) values ('media', 'media', true, 20971520);
 create policy "media: carica solo admin" on storage.objects for insert to authenticated
   with check (bucket_id = 'media' and (auth.jwt() ->> 'email') = 'dario@example.com');
+
+-- avatar dei giocatori: "m", "f" o l'indirizzo di un selfie nel bucket "selfies"
+create table public.players (
+  name text primary key check (char_length(name) between 1 and 20),
+  avatar text not null check (avatar in ('m', 'f') or avatar like 'https://grucgaqczvitbgvvzqma.supabase.co/storage/v1/object/public/selfies/%'),
+  updated_at timestamptz not null default now()
+);
+alter table public.players enable row level security;
+create policy "players: leggono tutti" on public.players for select to anon, authenticated using (true);
+create policy "players: inseriscono tutti" on public.players for insert to anon, authenticated with check (true);
+create policy "players: aggiornano tutti" on public.players for update to anon, authenticated using (true) with check (true);
+create policy "players: cancella solo admin" on public.players for delete to authenticated
+  using ((auth.jwt() ->> 'email') = 'dario@example.com');
+
+-- selfie: bucket pubblico "selfies" (2 MB, solo immagini), chiunque può caricare, cancella solo admin
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+  values ('selfies', 'selfies', true, 2097152, array['image/png', 'image/jpeg']);
+create policy "selfies: caricano tutti" on storage.objects for insert to anon, authenticated with check (bucket_id = 'selfies');
+create policy "selfies: cancella solo admin" on storage.objects for delete to authenticated
+  using (bucket_id = 'selfies' and (auth.jwt() ->> 'email') = 'dario@example.com');
 ```
 
-Nessuno tranne l'admin può modificare contenuti o cancellare punteggi; chiunque può aggiungere punteggi (è un gioco tra amici).
+Nessuno tranne l'admin può modificare contenuti o cancellare punteggi; chiunque può aggiungere punteggi, caricare un selfie e scegliere l'avatar di un nome (è un gioco tra amici: chi conosce un nome può cambiarne l'avatar).
 I progetti Supabase gratuiti vanno in pausa dopo circa una settimana senza visite: si riattivano dalla dashboard.

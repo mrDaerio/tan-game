@@ -59,6 +59,8 @@
   }
 
   // Ritaglio a ovale per le facce: trascina per spostare, cursore per lo zoom
+  window.cropFace = (im) => cropFace(im); // usato anche per i selfie dei giocatori
+  window.readImageFile = (f) => readImage(f);
   function cropFace(im) {
     return new Promise((resolve) => {
       const m = document.createElement("div"); m.className = "modal";
@@ -139,6 +141,7 @@
         <div class="themes">${C.THEMES.map((t) => `<label>${esc(t)} <select data-fitt="${i}" data-th="${esc(t)}">${[0, 1, 2, 3].map((n) => `<option ${(o.t?.[t] || 0) === n ? "selected" : ""}>${n}</option>`).join("")}</select></label>`).join("")}</div>
         <div class="cols"><label>Maglia <input type="color" data-fitc="${i}" data-part="shirt" value="${esc(o.shirt || "#ffffff")}"></label>
         <label>Pantaloni <input type="color" data-fitc="${i}" data-part="pants" value="${esc(o.pants || "#1d1a16")}"></label></div>
+        <label class="lbl">Capo <select data-fitstyle="${i}"><option value="">Semplice</option>${Object.entries(window.GARMENTS || {}).map(([k, v]) => `<option value="${k}" ${o.style === k ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></label>
         <button class="linkbtn" data-fitdel="${i}">Rimuovi</button></div>`).join("")}</div>
       <div class="row"><button class="btn alt" data-fitadd>Aggiungi outfit</button><button class="btn" data-fitsave>Salva outfit</button></div>
       <p class="small">Ogni tema ha bisogno di almeno un outfit con voto 2 o 3, se no il round non ha una scelta giusta.</p>`;
@@ -213,6 +216,7 @@
     if (d.fitname) outfitDraft[+d.fitname].name = e.target.value;
     if (d.fitt) { const o = outfitDraft[+d.fitt]; o.t = { ...(o.t || {}), [d.th]: +e.target.value }; }
     if (d.fitc) outfitDraft[+d.fitc][d.part] = e.target.value;
+    if (d.fitstyle) outfitDraft[+d.fitstyle].style = e.target.value;
   });
   document.addEventListener("change", async (e) => {
     const inp = e.target, d = inp.dataset || {}, f = inp.files && inp.files[0];

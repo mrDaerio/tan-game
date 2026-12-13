@@ -34,6 +34,10 @@
   function choose(i) {
     const o = S.cards[i], th = S.themes[S.round], v = o.t[th] || 0;
     S.fit = o; S.outfitVal = v;
+    if (o.style === undefined) { // outfit salvati prima dei capi disegnati: prendi il capo dall'outfit di serie con la stessa foto o lo stesso nome
+      const d = C.SLOTS.find((x) => x.key === "outfits").def.find((x) => x.img === o.img || x.name === o.name);
+      S.fit = { ...o, style: d ? d.style : "" };
+    }
     const pts = v * 100; S.roundPts += pts;
     const c = v >= 3 ? "perfect" : v >= 1 ? "ok" : "bad";
     S.pop.add(v >= 3 ? "Outfit perfetto!" : v >= 1 ? "Ci può stare" : "Fuori tema!", 480, 300, { size: 34, color: v >= 1 ? "#ffcf3f" : "#ff5a36" });
@@ -83,25 +87,22 @@
       const last = S.notes[S.notes.length - 1].at;
       if (S.t > last + 0.8) {
         S.phase = "pose"; S.t = 0; S.poseName = pickText("poses") || "Posa!";
-        S.seq = Array.from({ length: 4 + S.round }, () => Math.floor(Math.random() * 3)); S.seqI = 0; S.poseLimit = 3.2;
+        S.gs = new GestureSeq(3 + S.round, Math.max(1.3, 2.0 - S.round * 0.2)); S.poseDone = null; S.poseAll = false;
       }
       return;
     }
     if (S.phase === "pose") {
-      if (S.seqI < S.seq.length) {
-        for (const lane of lanePressed()) {
-          if (lane === S.seq[S.seqI]) { S.seqI++; S.roundPts += 40; A.sfx("good"); }
-          else { S.roundPts = Math.max(0, S.roundPts - 20); A.sfx("bad"); S.shake = 0.2; }
-          if (S.seqI >= S.seq.length) break;
-        }
-        if (S.seqI >= S.seq.length) {
-          const bonus = Math.round(clamp(S.poseLimit - S.t, 0, 3) * 50);
-          S.roundPts += 100 + bonus; S.poseDone = S.t;
-          S.pop.add("CLICK! +" + (100 + bonus), 330, 140, { size: 36, color: "#ffcf3f" }); A.sfx("win");
-          for (let i = 0; i < 12; i++) S.flash.push({ x: rnd(20, 940), y: rnd(300, 520), t: 0 });
-        } else if (S.t > S.poseLimit) {
-          S.pop.add("Posa mancata", 330, 140, { size: 32, color: "#ff5a36" }); A.sfx("lose");
-          S.seqI = S.seq.length; S.poseDone = S.t;
+      if (S.poseDone === null) {
+        // posa: gesti col dito, uno alla volta (non serve guardare dove toccare)
+        S.gs.update(dt, A.input.gestures);
+        if (S.gs.event === "ok") { S.roundPts += 40; A.sfx("good"); for (let i = 0; i < 3; i++) S.flash.push({ x: rnd(20, 940), y: rnd(300, 520), t: 0 }); }
+        if (S.gs.event === "miss") { S.roundPts = Math.max(0, S.roundPts - 20); A.sfx("bad"); S.shake = 0.2; }
+        if (S.gs.done) {
+          S.poseDone = S.t; const n = S.gs.seq.length;
+          if (S.gs.ok === n) { S.poseAll = true; S.roundPts += 250; S.pop.add("CLICK! +250", 330, 140, { size: 36, color: "#ffcf3f" }); A.sfx("win");
+            for (let i = 0; i < 14; i++) S.flash.push({ x: rnd(20, 940), y: rnd(300, 520), t: 0 }); }
+          else if (S.gs.ok >= n / 2) { S.roundPts += 80; S.pop.add("Posa così così +80", 330, 140, { size: 30, color: "#fff" }); }
+          else { S.pop.add("Posa mancata", 330, 140, { size: 32, color: "#ff5a36" }); A.sfx("lose"); }
         }
       } else if (S.t > S.poseDone + 1.0) {
         // giudizio: voti 1-10 di tre giudici per Tan e per il rivale
@@ -193,7 +194,7 @@
     D.rrect(ctx, 30, 190, 170, 200, 10); ctx.fillStyle = "#fff"; ctx.fill();
     photo(ctx, A.images[S.fit.id], 38, 198, 154, 160);
     D.text(ctx, S.fit.name, 115, 374, { size: 15 });
-    drawChar(ctx, { x: 480 + Math.sin(S.t * 3.5) * 10, y, h, face: "face_main", shirt: S.fit.shirt, pants: S.fit.pants, armL: 0.2 + sway, armR: 0.2 - sway, legSpread: 10 + Math.abs(Math.sin(S.t * 7)) * 10, tank: false });
+    drawChar(ctx, { x: 480 + Math.sin(S.t * 3.5) * 10, y, h, face: "face_main", shirt: S.fit.shirt, pants: S.fit.pants, style: S.fit.style || "", sway, armL: 0.2 + sway, armR: 0.2 - sway, legSpread: 10 + Math.abs(Math.sin(S.t * 7)) * 10, tank: false });
     // corsie
     for (let i = 0; i < 3; i++) {
       const x = LANE_X[i];
@@ -213,19 +214,13 @@
   function drawPose(ctx) {
     const D = A.Draw;
     ctx.fillStyle = "rgba(29,26,22,.55)"; ctx.fillRect(0, 86, 960, 454);
-    const img = A.images[S.seqI >= S.seq.length && S.poseDone < S.poseLimit ? "face_grin" : "face_main"];
+    const img = A.images[S.poseAll ? "face_grin" : "face_main"];
     const k = 1 + Math.min(0.15, S.t * 0.1);
     if (img) ctx.drawImage(img, 330 - 120 * k, 300 - 150 * k, 240 * k, 290 * k);
     D.text(ctx, "Posa finale: " + S.poseName, 480, 120, { size: 26, color: "#ffcf3f" });
-    // sequenza
-    S.seq.forEach((l, i) => {
-      const x = 590 + i * 62 - (S.seq.length - 4) * 20, done = i < S.seqI;
-      D.rrect(ctx, x - 26, 230, 52, 52, 10); ctx.fillStyle = done ? "#3dcf6f" : i === S.seqI ? "#ff5a36" : "#fff"; ctx.fill();
-      D.text(ctx, GLYPH[l], x, 257, { size: 24, color: done ? "#fff" : "#1d1a16" });
-    });
-    const left = Math.max(0, S.poseLimit - S.t);
-    if (S.seqI < S.seq.length) { ctx.fillStyle = "#fff"; ctx.fillRect(560, 300, 280 * left / S.poseLimit, 10); }
-    for (let i = 0; i < 3; i++) { D.rrect(ctx, LANE_X[i] - 48, HIT_Y - 30, 96, 60, 12); ctx.fillStyle = "#ffcf3f"; ctx.fill(); D.text(ctx, GLYPH[i], LANE_X[i], HIT_Y, { size: 24 }); }
+    // gesto da fare adesso, col suo tempo
+    S.gs.draw(ctx, 690, 320, 78);
+    if (S.t < 2 && S.poseDone === null) D.text(ctx, "Fai il gesto col dito, ovunque", 690, 470, { size: 18, color: "#fff", font: "Rubik" });
   }
   function drawRival(ctx) {
     const D = A.Draw, j = S.judge, p = clamp(S.t / 3, 0, 1);
@@ -258,7 +253,7 @@
     howto: [
       "Tre round, ognuno con un tema. Scegli l'outfit giusto tra le foto: l'abbinamento vale punti.",
       "Sfila a tempo: tocca la colonna giusta, a destra, quando la nota arriva sul riquadro giallo.",
-      "Posa finale: tocca le colonne nell'ordine delle frecce, prima che scada il tempo.",
+      "Posa finale: fai col dito il gesto che appare (una linea in su, giù, a destra, a sinistra o un cerchio), ovunque sullo schermo. Uno alla volta, prima che finisca il tempo.",
       "Poi sfila il modello rivale e la giuria vota. Vinci 2 round su 3.",
     ],
     memeList: "moda",

@@ -104,9 +104,8 @@
     S.faceT -= dt; if (S.faceT <= 0) S.face = "face_main";
     S.forced = Math.max(0, S.forced - dt);
 
-    // mira: sul telefono il mirino sta sopra il dito, così si vede
-    const off = window.IS_TOUCH ? 85 : 0;
-    S.aim.x = clamp(I.x, 250, 955); S.aim.y = clamp(I.y - off, 90, 500);
+    // mira: esattamente sotto il dito (il mirino è largo, così si vede attorno al dito)
+    S.aim.x = clamp(I.x, 250, 955); S.aim.y = clamp(I.y, 90, 500);
     const want = !S.end && S.phase === "fight" && (I.down || I.keys.has(" ")) && S.forced <= 0;
     S.exp = clamp(S.exp + (want ? dt : -dt) / 0.12, 0, 1);
 
@@ -296,8 +295,10 @@
     // mirino
     if (S.exp > 0.3 && !S.end) {
       const { x, y } = S.aim;
-      ctx.strokeStyle = "#fff"; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(x, y, 16, 0, 7); ctx.moveTo(x - 26, y); ctx.lineTo(x - 8, y); ctx.moveTo(x + 8, y); ctx.lineTo(x + 26, y); ctx.moveTo(x, y - 26); ctx.lineTo(x, y - 8); ctx.moveTo(x, y + 8); ctx.lineTo(x, y + 26); ctx.stroke();
+      for (const [c, w] of [["rgba(29,26,22,.6)", 7], ["#fff", 3]]) {
+        ctx.strokeStyle = c; ctx.lineWidth = w;
+        ctx.beginPath(); ctx.arc(x, y, 44, 0, 7); ctx.moveTo(x - 64, y); ctx.lineTo(x - 30, y); ctx.moveTo(x + 30, y); ctx.lineTo(x + 64, y); ctx.moveTo(x, y - 64); ctx.lineTo(x, y - 30); ctx.moveTo(x, y + 30); ctx.lineTo(x, y + 64); ctx.stroke();
+      }
       ctx.fillStyle = "#ff3b2f"; ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill();
     }
     if (S.phase === "banner" && !S.end) {
@@ -332,7 +333,7 @@
 
   GAMES.softair = {
     howto: [
-      "Tieni il dito sullo schermo: Tan esce dal riparo e spara dove punti (il mirino sta sopra il dito).",
+      "Tieni il dito sullo schermo: Tan esce dal riparo e spara esattamente sotto il dito.",
       "Lascia il dito: Tan si ripara e ricarica i pallini.",
       "Quando un avversario mostra il ! e il laser sta per sparare: riparati in tempo. Tre colpi e sei fuori.",
       "Non sparare all'arbitro (gilet arancione). Alcuni non chiamano i colpi: vanno presi due volte.",

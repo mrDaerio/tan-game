@@ -82,6 +82,18 @@ table.lb{width:100%;max-width:720px;border-collapse:collapse;background:var(--pa
 .lb td{padding:12px 16px;border-top:2px solid rgba(0,0,0,.12)}
 .lb tr:first-child td{border-top:0}
 .lb td:first-child{font-family:Bungee;width:3em}
+.lb td.av{width:52px;padding:6px 4px}
+.lb td.av img{width:40px;height:48px;object-fit:contain;display:block}
+/* Avatar */
+.avnote{max-width:40em;margin:0 0 16px}
+.avs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:520px}
+.avopt{background:var(--paper);border:3px solid var(--ink);border-radius:18px;padding:10px;display:grid;justify-items:center;gap:4px;font-family:Bungee;color:var(--ink);box-shadow:0 5px 0 var(--ink)}
+.avopt img{width:100%;max-width:110px;aspect-ratio:240/285;object-fit:contain}
+.avopt.selfie:not(.has){opacity:.45}
+.avopt.selfie img:not([src]){visibility:hidden}
+.avopt[aria-pressed=true]{background:#ffe48a;outline:4px solid var(--blue);outline-offset:2px}
+.avrow{justify-content:flex-start;margin:16px 0 6px}
+.who img.me{border-radius:50%}
 .lb td:last-child{text-align:right;font-weight:800}
 .lb tr.me{background:#ffe48a}
 .lb tr:nth-child(1) td:first-child{color:var(--coral)}
@@ -183,6 +195,24 @@ canvas.crop{width:240px;height:285px;background:#f0e2b8;border-radius:12px;curso
   </div>
 </section>
 
+<section id="avatar" class="screen">
+  <div class="wrap">
+    <div class="top"><h2>Il tuo avatar</h2></div>
+    <p class="avnote">Compare accanto al tuo nome in classifica e diventa un avversario nel ping pong degli altri. Giochi comunque nei panni di Tan.</p>
+    <div class="avs">
+      <button class="avopt" data-av="m" aria-label="Avatar maschio"><img alt=""><span>Lui</span></button>
+      <button class="avopt" data-av="f" aria-label="Avatar femmina"><img alt=""><span>Lei</span></button>
+      <div class="avopt selfie" id="avSelfie"><img alt="" id="avSelfieImg"><span>Selfie</span></div>
+    </div>
+    <div class="row avrow">
+      <label class="btn blue file">📷 Fatti un selfie<input type="file" accept="image/*" capture="user" id="avCam" hidden></label>
+      <label class="btn alt file">Scegli una foto<input type="file" accept="image/*" id="avFile" hidden></label>
+    </div>
+    <p class="small" id="avMsg" role="status"></p>
+    <button class="btn" id="avGo">Continua</button>
+  </div>
+</section>
+
 <section id="hub" class="screen">
   <div class="wrap">
     <div class="top">
@@ -193,6 +223,7 @@ canvas.crop{width:240px;height:285px;background:#f0e2b8;border-radius:12px;curso
     <div class="bar">
       <button class="btn blue" id="toBoard">Classifica</button>
       <button class="btn alt" id="rename">Cambia nome</button>
+      <button class="btn alt" id="toAvatar">Avatar</button>
       <button class="btn alt" id="mute"></button>
       <span class="small" id="totalMine"></span>
       <a class="adminlink" href="#admin">Admin</a>
@@ -238,17 +269,17 @@ canvas.crop{width:240px;height:285px;background:#f0e2b8;border-radius:12px;curso
   </div>
 </section>
 
-<script src="js/config.js?v=9"></script>
-<script src="js/content.js?v=9"></script>
-<script src="js/core.js?v=9"></script>
-<script src="js/pingpong.js?v=9"></script>
-<script src="js/gym.js?v=9"></script>
-<script src="js/rival.js?v=9"></script>
-<script src="js/fashion.js?v=9"></script>
-<script src="js/messico.js?v=9"></script>
-<script src="js/souls.js?v=9"></script>
-<script src="js/softair.js?v=9"></script>
-<script src="js/app.js?v=9"></script>
-<script src="js/admin.js?v=9"></script>
+<script src="js/config.js?v=10"></script>
+<script src="js/content.js?v=10"></script>
+<script src="js/core.js?v=10"></script>
+<script src="js/pingpong.js?v=10"></script>
+<script src="js/gym.js?v=10"></script>
+<script src="js/rival.js?v=10"></script>
+<script src="js/fashion.js?v=10"></script>
+<script src="js/messico.js?v=10"></script>
+<script src="js/souls.js?v=10"></script>
+<script src="js/softair.js?v=10"></script>
+<script src="js/app.js?v=10"></script>
+<script src="js/admin.js?v=10"></script>
 </body>
 </html>

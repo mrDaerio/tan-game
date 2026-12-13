@@ -29,11 +29,10 @@
   const tapped = (b) => A.input.tapped(b[0], b[1], b[2], b[3]);
   function controls() {
     const I = A.input;
-    const anyBtn = (p) => Object.values(BTN).some((b) => inBtn(b, p));
     return {
       left: key("ArrowLeft", "a", "A") || held(BTN.left),
       right: key("ArrowRight", "d", "D") || held(BTN.right),
-      atk: keyP("j", "J", "x", "X", "Enter") || tapped(BTN.atk) || I.taps.some((p) => !anyBtn(p)),
+      atk: keyP("j", "J", "x", "X", "Enter") || tapped(BTN.atk),
       roll: keyP(" ", "k", "K", "Shift") || tapped(BTN.roll),
       heal: keyP("h", "H", "e", "E", "q", "Q") || tapped(BTN.heal),
     };
@@ -67,7 +66,9 @@
       if (!P.hit && P.t > 0.15) {
         P.hit = true;
         const dx = B.x - P.x;
-        if (Math.sign(dx) === P.face && Math.abs(dx) < 150 && B.y > -90 && B.state !== "dead") {
+        // la spada arriva 130 px davanti a Tan; il boss occupa ±150 px dal centro (testa compresa)
+        const s0 = Math.min(P.x, P.x + P.face * 130), s1 = Math.max(P.x, P.x + P.face * 130);
+        if (s1 > B.x - 150 && s0 < B.x + 150 && B.y > -90 && B.state !== "dead") {
           const d = Math.round(rnd(6, 9)); B.hp -= d; S.dmg += d; B.flash = 0.12; A.sfx("tock");
           S.pop.add("-" + d, B.x, GROUND - 190, { size: 24, color: "#ffcf3f", life: 0.7 });
         }

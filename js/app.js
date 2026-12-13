@@ -30,12 +30,51 @@
     e.preventDefault();
     const n = $("#nameIn").value.trim().slice(0, 20);
     if (!n) return;
-    Player.name = n; Audio.unlock(); renderHub(); show("hub");
+    Player.name = n; Audio.unlock(); openAvatar();
+  });
+
+  // ---------- Avatar ----------
+  let avChoice = "m";
+  function openAvatar() {
+    avChoice = Players.mine || "m";
+    document.querySelectorAll(".avopt[data-av]").forEach((b) => { b.querySelector("img").src = Players.src(b.dataset.av); });
+    const mine = Players.mine;
+    if (mine && mine !== "m" && mine !== "f") { $("#avSelfieImg").src = mine; $("#avSelfie").classList.add("has"); }
+    $("#avMsg").textContent = "";
+    markAvatar(); show("avatar");
+  }
+  function markAvatar() {
+    document.querySelectorAll(".avopt[data-av]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.av === avChoice)));
+    $("#avSelfie").setAttribute("aria-pressed", String(avChoice !== "m" && avChoice !== "f"));
+  }
+  document.querySelectorAll(".avopt[data-av]").forEach((b) => b.addEventListener("click", () => { avChoice = b.dataset.av; markAvatar(); }));
+  $("#avSelfie").addEventListener("click", () => { const s = $("#avSelfieImg").getAttribute("src"); if (s) { avChoice = s; markAvatar(); } });
+  async function onSelfie(e) {
+    const f = e.target.files && e.target.files[0]; e.target.value = "";
+    if (!f) return;
+    try {
+      const blob = await window.cropFace(await window.readImageFile(f));
+      if (!blob) return;
+      $("#avMsg").textContent = "Carico il selfie…";
+      $("#avSelfieImg").src = URL.createObjectURL(blob); $("#avSelfie").classList.add("has");
+      const url = await Players.uploadSelfie(blob);
+      $("#avSelfieImg").src = url; avChoice = url; markAvatar();
+      $("#avMsg").textContent = "Selfie pronto. Premi Continua.";
+    } catch (err) { console.warn(err); $("#avSelfieImg").removeAttribute("src"); $("#avSelfie").classList.remove("has"); if (avChoice.startsWith("blob:")) avChoice = "m"; markAvatar();
+      $("#avMsg").textContent = "Il selfie non si è caricato: " + err.message + ". Puoi usare Lui o Lei."; }
+  }
+  $("#avCam").addEventListener("change", onSelfie);
+  $("#avFile").addEventListener("change", onSelfie);
+  $("#avGo").addEventListener("click", async () => {
+    $("#avMsg").textContent = "Salvo…";
+    try { await Players.save(Player.name, avChoice); } catch (err) { console.warn(err); }
+    renderHub(); show("hub");
   });
 
   // ---------- Mappa ----------
   function renderHub() {
     $("#whoName").textContent = Player.name;
+    $("#whoImg").src = Players.srcOf(Player.name); $("#whoImg").classList.add("me");
     $("#path").innerHTML = STAGES.map((s) => {
       const ok = ready(s.id), best = ok ? Board.myBest(s.id) : 0;
       return `<button class="stage${s.final ? " final" : ""}" data-id="${s.id}" ${ok ? "" : "disabled"}>
@@ -49,6 +88,7 @@
   }
   $("#path").addEventListener("click", (e) => { const b = e.target.closest(".stage"); if (b && !b.disabled) openGame(b.dataset.id); });
   $("#rename").addEventListener("click", () => show("title"));
+  $("#toAvatar").addEventListener("click", openAvatar);
   $("#mute").addEventListener("click", () => { Audio.muted = !Audio.muted; Store.set("muted", Audio.muted); if (Audio.muted) Music.stop(); renderHub(); });
   $("#toBoard").addEventListener("click", () => openBoard("total"));
 
@@ -134,13 +174,15 @@
     boardTab = tab; show("board");
     const tabs = [{ id: "total", title: "Complessiva" }, ...STAGES.filter((s) => ready(s.id))];
     $("#tabs").innerHTML = tabs.map((t) => `<button data-t="${t.id}" aria-pressed="${t.id === tab}">${esc(t.title)}</button>`).join("");
-    $("#lbBody").innerHTML = '<tr><td></td><td>Caricamento…</td><td></td></tr>';
-    const tb = await Board.tables();
+    $("#lbBody").innerHTML = '<tr><td></td><td></td><td>Caricamento…</td><td></td></tr>';
+    const [tb] = await Promise.all([Board.tables(), Players.load()]);
     const rows = (tb[tab] || []).slice(0, 50);
-    $("#lbBody").innerHTML = rows.length ? "" : '<tr><td></td><td>Ancora nessun punteggio. Sii il primo.</td><td></td></tr>';
+    $("#lbBody").innerHTML = rows.length ? "" : '<tr><td></td><td></td><td>Ancora nessun punteggio. Sii il primo.</td><td></td></tr>';
     rows.forEach((r, i) => {
       const tr = document.createElement("tr"); if (r.name === Player.name) tr.className = "me";
-      for (const v of [i + 1, r.name, r.score]) { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); }
+      const av = document.createElement("td"); av.className = "av"; const im = document.createElement("img"); im.alt = ""; im.loading = "lazy"; im.src = Players.srcOf(r.name); av.appendChild(im);
+      const td0 = document.createElement("td"); td0.textContent = i + 1; tr.appendChild(td0); tr.appendChild(av);
+      for (const v of [r.name, r.score]) { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); }
       $("#lbBody").appendChild(tr);
     });
     $("#lbNote").textContent = Board.shared
@@ -157,10 +199,10 @@
     $("#titleText").textContent = C.get("title_text");
     $("#heroTag").textContent = C.get("hero_tag");
     if (C.get("face_main")) $("#heroImg").src = C.get("face_main");
-    if (C.get("face_grin")) $("#whoImg").src = C.get("face_grin");
   }
   window.App = { applyTexts, renderHub, show, reloadContent: async () => { await loadAssets(); await loadRival(); applyTexts(); } };
   const contentReady = C.load();
+  Players.load();
   App.ready = contentReady;
   contentReady.then(() => {
     applyTexts();
