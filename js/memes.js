@@ -18,6 +18,12 @@ window.MEMES = {
     "Il bot dice: git gud.",
     "Sconfitta temporanea. Il ricciolo resta.",
   ],
+  moda: [
+    "Tan non si veste. Tan si presenta.",
+    "La giuria ha chiesto il nome del suo sarto. Segreto industriale.",
+    "Ricciolo perfetto: 40 minuti di specchio.",
+    "Più bello di così si muore. Il rivale ci sta provando.",
+  ],
   gym: [
     "Hai già detto 'palestra' 4 volte in questa frase.",
     "Il giorno delle gambe è oggi. Anche domani.",

@@ -20,6 +20,7 @@
       ...Object.entries(custom).map(([k, v]) => loadImage(k, v)),
       loadImage("photo_gym", "assets/photo_gym.jpg"),
       loadImage("photo_gym2", "assets/photo_gym2.jpg"),
+      ...["fit_shirt", "fit_rock", "fit_sweater", "fit_denim", "fit_beach", "fit_bucket", "fit_street", "fit_statue"].map((k) => loadImage(k, "assets/" + k + ".jpg")),
     ]);
   }
 

@@ -118,7 +118,7 @@
   // ---------- Avvio ----------
   Engine.init($("#cv"));
   const fontsReady = document.fonts ? document.fonts.load("20px Bungee").catch(() => {}) : Promise.resolve();
-  Promise.all([loadAssets(), fontsReady]).then(() => {
+  Promise.all([loadAssets(), fontsReady, window.loadRival ? loadRival() : null]).then(() => {
     $("#loadMsg").textContent = Player.name ? `Bentornato, ${Player.name}.` : "Scrivi un nome e si parte.";
   });
 }

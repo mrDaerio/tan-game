@@ -12,8 +12,12 @@ python3 -m http.server 8765 --directory tan-rpg
 - `js/memes.js`: **le frasi meme**: aggiungine quante vuoi
 - `js/core.js`: motore, input, audio, personaggio (testa-foto + corpo disegnato), classifica
 - `js/app.js`: mappa delle fasi, risultati, classifica
-- `js/pingpong.js`, `js/gym.js`: minigiochi. Un nuovo minigioco si registra come `GAMES.<id>` con `howto`, `init`, `update`, `draw`
+- `js/pingpong.js`, `js/gym.js`, `js/fashion.js`: minigiochi.
+- `js/rival.js`: il modello rivale della sfilata (caricatura disegnata, o una foto: vedi `rival` in `js/config.js`) Un nuovo minigioco si registra come `GAMES.<id>` con `howto`, `init`, `update`, `draw`
 - `assets/`: facce ritagliate e foto
+
+## Aggiornare
+Dopo una modifica ai file js, alza il numero `?v=` degli script in `index.html`, così i browser non usano la versione vecchia.
 
 ## Classifica condivisa (Supabase, gratuito)
 1. Crea un progetto su supabase.com.
