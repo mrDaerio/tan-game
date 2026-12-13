@@ -60,7 +60,7 @@
   function openGame(id) {
     curId = id;
     const g = GAMES[id], st = STAGES.find((s) => s.id === id);
-    show("play"); goFull();
+    show("play"); goFull(); fitPlay();
     Engine.stop();
     // schermata di attesa disegnata dal gioco (se ha un'anteprima)
     const ctx = Engine.ctx; ctx.fillStyle = "#1d1a16"; ctx.fillRect(0, 0, Engine.W, Engine.H);
@@ -106,6 +106,23 @@
     try { screen.orientation?.unlock?.(); } catch {}
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   }
+  // Dimensioni del gioco calcolate sull'area davvero visibile (su iPhone 100vh include le barre del browser)
+  function fitPlay() {
+    const play = $("#play"), cv = $(".cv"), vv = window.visualViewport;
+    const vw = vv ? vv.width : innerWidth, vh = vv ? vv.height : innerHeight;
+    play.style.width = vw + "px"; play.style.height = vh + "px";
+    if (vv) { play.style.left = vv.offsetLeft + "px"; play.style.top = vv.offsetTop + "px"; }
+    const cs = getComputedStyle(play);
+    const w = vw - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const h = vh - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const cw = Math.floor(Math.min(w, h * 16 / 9));
+    cv.style.width = cw + "px"; cv.style.height = Math.floor(cw * 9 / 16) + "px";
+  }
+  for (const ev of ["resize", "orientationchange"]) addEventListener(ev, () => { fitPlay(); setTimeout(fitPlay, 300); });
+  window.visualViewport?.addEventListener("resize", fitPlay);
+  window.visualViewport?.addEventListener("scroll", fitPlay);
+  document.addEventListener("fullscreenchange", () => { fitPlay(); setTimeout(fitPlay, 300); });
+  fitPlay();
   const portrait = matchMedia("(orientation: portrait)");
   function syncPause() { Engine.paused = portrait.matches && $("#play").classList.contains("on"); }
   portrait.addEventListener?.("change", syncPause);

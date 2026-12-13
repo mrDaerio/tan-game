@@ -59,7 +59,7 @@ form.name input{font:600 18px Rubik;padding:12px 16px;border:3px solid var(--ink
 .lock{font-family:Bungee;font-size:13px;background:rgba(0,0,0,.12);border-radius:8px;padding:3px 10px}
 .bar{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px;align-items:center}
 /* Gioco: a tutto schermo, in orizzontale */
-#play{position:fixed;inset:0;background:#000;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+#play{position:fixed;left:0;top:0;width:100%;height:100%;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:#000;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
 #play.on{display:grid;place-items:center}
 .cv{position:relative;width:min(calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right)), calc(100vh * 16 / 9));width:min(calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right)), calc(100dvh * 16 / 9));aspect-ratio:16/9;overflow:hidden;background:#000}
 canvas{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -238,15 +238,15 @@ canvas.crop{width:240px;height:285px;background:#f0e2b8;border-radius:12px;curso
   </div>
 </section>
 
-<script src="js/config.js?v=5"></script>
-<script src="js/content.js?v=5"></script>
-<script src="js/core.js?v=5"></script>
-<script src="js/pingpong.js?v=5"></script>
-<script src="js/gym.js?v=5"></script>
-<script src="js/rival.js?v=5"></script>
-<script src="js/fashion.js?v=5"></script>
-<script src="js/souls.js?v=5"></script>
-<script src="js/app.js?v=5"></script>
-<script src="js/admin.js?v=5"></script>
+<script src="js/config.js?v=6"></script>
+<script src="js/content.js?v=6"></script>
+<script src="js/core.js?v=6"></script>
+<script src="js/pingpong.js?v=6"></script>
+<script src="js/gym.js?v=6"></script>
+<script src="js/rival.js?v=6"></script>
+<script src="js/fashion.js?v=6"></script>
+<script src="js/souls.js?v=6"></script>
+<script src="js/app.js?v=6"></script>
+<script src="js/admin.js?v=6"></script>
 </body>
 </html>
