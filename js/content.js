@@ -3,7 +3,7 @@
 // I valori scritti qui sono gli originali; le modifiche fatte dall'admin stanno su Supabase
 // (tabella "content", file nel bucket "media") e li sostituiscono.
 //
-// Tipi: face = faccia ritagliata a ovale · image = foto · audio = musica (mp3)
+// Tipi: face = faccia ritagliata a ovale · image = foto · audio = musica (mp3) · playlist = più musiche, una a caso per partita
 //       text = una riga · list = più righe, ne esce una a caso · outfits = elenco degli outfit
 {
   const STAGE_DEF = [
@@ -31,12 +31,12 @@
     { key: "face_cry", group: "Facce di Tan", type: "face", label: "Faccia disperata", where: "Ping pong quando perdi un punto; palestra quando sbagli", def: "assets/face_cry.png" },
 
     // ---------- Ping pong ----------
-    { key: "music_pingpong", group: "Ping pong", type: "audio", label: "Musica", where: "Suona per tutta la partita (vuoto = nessuna musica)", def: "" },
+    { key: "music_pingpong", group: "Ping pong", type: "playlist", label: "Musica", where: "A ogni partita ne parte una a caso tra quelle caricate (nessuna = niente musica)", def: [] },
     { key: "memes_pingpong", group: "Ping pong", type: "list", label: "Frasi durante gli smash e a fine vittoria", where: "Scritte che compaiono a ogni smash; schermata finale se vinci", def: ["SMASH!", "Effetto tagliato. Come i capelli, mai.", "Il bot sta piangendo in binario.", "Rovescio da manuale. Quale manuale non si sa."] },
     { key: "memes_pingpongLose", group: "Ping pong", type: "list", label: "Frasi di sconfitta", where: "Schermata finale se perdi", def: ["Il bot dice: git gud.", "Sconfitta temporanea. Il ricciolo resta."] },
 
     // ---------- Moda ----------
-    { key: "music_moda", group: "Moda", type: "audio", label: "Musica della sfilata", where: "Suona per tutto il minigioco della moda (vuoto = nessuna musica)", def: "" },
+    { key: "music_moda", group: "Moda", type: "playlist", label: "Musica della sfilata", where: "A ogni partita ne parte una a caso tra quelle caricate (nessuna = niente musica)", def: [] },
     { key: "rival_name", group: "Moda", type: "text", label: "Nome del rivale", where: "Sfilata: \"Tocca a…\", voti della giuria, risultato finale", def: "Il Modello" },
     { key: "rival_face", group: "Moda", type: "face", label: "Faccia del rivale", where: "Sfilata, quando sfila il rivale (vuoto = caricatura disegnata)", def: "" },
     { key: "outfits", group: "Moda", type: "outfits", label: "Outfit", where: "Ogni round mostra 3 outfit a caso, almeno uno adatto al tema. Voto per tema da 0 a 3. I colori e il tipo di capo sono quelli del corpo disegnato mentre sfila.",
@@ -57,7 +57,7 @@
     { key: "memes_moda", group: "Moda", type: "list", label: "Frasi di inizio e fine", where: "Schermata delle istruzioni e schermata finale della moda", def: ["Tan non si veste. Tan si presenta.", "La giuria ha chiesto il nome del suo sarto. Segreto industriale.", "Ricciolo perfetto: 40 minuti di specchio.", "Più bello di così si muore. Il rivale ci sta provando."] },
 
     // ---------- Palestra ----------
-    { key: "music_gym", group: "Palestra", type: "audio", label: "Musica", where: "Suona per tutti e tre gli esercizi (vuoto = nessuna musica)", def: "" },
+    { key: "music_gym", group: "Palestra", type: "playlist", label: "Musica", where: "A ogni partita ne parte una a caso tra quelle caricate (nessuna = niente musica)", def: [] },
     { key: "photo_gym", group: "Palestra", type: "image", label: "Poster a sinistra", where: "Muro della palestra, poster di sinistra", def: "assets/photo_gym.jpg" },
     { key: "poster_left", group: "Palestra", type: "text", label: "Scritta del poster a sinistra", where: "Sotto il poster di sinistra", def: "MR. OLYMPIA" },
     { key: "photo_gym2", group: "Palestra", type: "image", label: "Poster a destra", where: "Muro della palestra, poster di destra", def: "assets/photo_gym2.jpg" },
@@ -65,7 +65,7 @@
     { key: "memes_gym", group: "Palestra", type: "list", label: "Frasi", where: "In basso durante gli esercizi (ogni tanto), istruzioni e schermata finale", def: ["Hai già detto 'palestra' 4 volte in questa frase.", "Il giorno delle gambe è oggi. Anche domani.", "Proteine nel caffè, caffè nelle proteine.", "Il bilanciere ha chiesto pietà.", "Non è sudore, è il grasso che piange."] },
 
     // ---------- Messico ----------
-    { key: "music_messico", group: "Messico", type: "audio", label: "Musica della cena", where: "Suona per tutto il minigioco (vuoto = nessuna musica)", def: "" },
+    { key: "music_messico", group: "Messico", type: "playlist", label: "Musica della cena", where: "A ogni partita ne parte una a caso tra quelle caricate (nessuna = niente musica)", def: [] },
     { key: "messico_photo", group: "Messico", type: "image", label: "Foto sul muro", where: "Cornice appesa al muro della sala da pranzo (vuoto = cuore)", def: "" },
     { key: "messico_recipes", group: "Messico", type: "list", label: "Ricette autentiche", where: "Round 1: ne esce una a caso da comporre. Una riga per ricetta: nome | ingrediente, ingrediente, … (massimo 6 ingredienti)", def: [
       "Tacos al pastor | Tortilla di mais, Carne al pastor, Ananas, Cipolla, Coriandolo",
@@ -102,7 +102,7 @@
     { key: "memes_souls", group: "Tan Souls", type: "list", label: "Frasi di inizio e fine", where: "Schermata delle istruzioni e schermata finale", def: ["Preparati a morire. In loop.", "Rotolare è sempre la risposta.", "Lode al caffè!", "Il boss ha 500 errori e nessun test."] },
 
     // ---------- Softair ----------
-    { key: "music_softair", group: "Softair", type: "audio", label: "Musica della partita", where: "Suona per tutta la partita di softair (vuoto = nessuna musica)", def: "" },
+    { key: "music_softair", group: "Softair", type: "playlist", label: "Musica della partita", where: "A ogni partita ne parte una a caso tra quelle caricate (nessuna = niente musica)", def: [] },
     { key: "softair_boss_name", group: "Softair", type: "text", label: "Nome del boss finale", where: "Annuncio dopo la terza ondata, sopra la sua testa, riepilogo finale", def: "IL CAMPER" },
     { key: "softair_boss_face", group: "Softair", type: "face", label: "Faccia del boss finale", where: "Sulla testa del boss (vuoto = maschera e occhiali da softair)", def: "" },
     { key: "softair_kill", group: "Softair", type: "list", label: "Frasi quando colpisci qualcuno", where: "Sopra l'avversario colpito", def: ["COLPITO!", "Alza la mano!", "Chiamalo!", "Fuori!", "Torna al respawn."] },
@@ -125,6 +125,13 @@
     slot: (k) => SLOTS.find((s) => s.key === k),
     get(k) { if (k in over) return over[k]; const s = C.slot(k); return s ? s.def : undefined; },
     isCustom: (k) => k in over,
+    // brani di una playlist come [{ src, name }]; accetta anche il vecchio formato (un solo indirizzo)
+    tracks(k) {
+      const v = C.get(k);
+      if (!v) return [];
+      if (typeof v === "string") return [{ src: v, name: "Musica caricata" }];
+      return v.filter((t) => t && t.src);
+    },
     _set(k, v) { if (v === undefined) delete over[k]; else over[k] = v; },
     // carica le modifiche (se la classifica Supabase è configurata)
     async load() {

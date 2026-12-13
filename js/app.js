@@ -114,7 +114,7 @@
       <p class="meme">${esc(meme(g.memeList || "generic"))}</p>
       <div class="row"><button class="btn" id="go">Via!</button></div>`);
     $("#go").focus();
-    $("#go").onclick = () => { goFull(); hideCard(); Audio.unlock(); Music.play("music_" + id); Engine.start(g, onEnd); syncPause(); };
+    $("#go").onclick = () => { goFull(); hideCard(); Audio.unlock(); Music.stop(); Music.play("music_" + id); Engine.start(g, onEnd); syncPause(); };
   }
 
   async function onEnd(g, score, summary) {

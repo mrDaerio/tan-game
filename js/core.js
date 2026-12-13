@@ -28,9 +28,19 @@
 
   // ---------- Musica (file caricati dall'admin) ----------
   const Music = {
-    el: null, key: null, fading: [], VOL: 0.55,
+    el: null, key: null, fading: [], VOL: 0.55, last: {},
+    // una musica, o una a caso della playlist (diversa dall'ultima, se ce ne sono altre)
+    pick(key) {
+      const s = C.slot(key);
+      if (!s || s.type !== "playlist") return C.get(key);
+      const t = C.tracks(key); if (!t.length) return "";
+      const pool = t.length > 1 ? t.filter((x) => x.src !== this.last[key]) : t;
+      const src = pool[Math.floor(Math.random() * pool.length)].src;
+      this.last[key] = src; return src;
+    },
     play(key) {
-      const src = C.get(key);
+      if (this.key === key && this.el) return;
+      const src = this.pick(key);
       if (this.key === key && this.el) return;
       this.stop(); if (!src || Audio.muted) return;
       this.key = key; this.el = new NativeAudio(src); this.el.loop = true; this.el.volume = this.VOL;

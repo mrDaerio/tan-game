@@ -112,6 +112,7 @@
   function preview(s, v) {
     if (s.type === "face" || s.type === "image") return v ? `<img class="pv ${s.type}" src="${esc(v)}" alt="">` : `<div class="pv empty">${s.key === "rival_face" ? "Caricatura disegnata" : "Vuoto"}</div>`;
     if (s.type === "audio") return v ? `<audio controls preload="none" src="${esc(v)}"></audio>` : `<div class="pv empty">Nessuna musica</div>`;
+    if (s.type === "playlist") { const t = C.tracks(s.key); return t.length ? `<ol class="plist">${t.map((x, i) => `<li><span>${esc(x.name)}</span><audio controls preload="none" src="${esc(x.src)}"></audio><button class="linkbtn" data-trackdel="${s.key}" data-i="${i}">Togli</button></li>`).join("")}</ol>` : `<div class="pv empty">Nessuna musica</div>`; }
     return "";
   }
   function slotHtml(s) {
@@ -119,6 +120,7 @@
     let ctl = "";
     if (s.type === "face" || s.type === "image") ctl = `<label class="btn alt file">Carica foto<input type="file" accept="image/*" data-up="${s.key}" hidden></label>`;
     if (s.type === "audio") ctl = `<label class="btn alt file">Carica mp3<input type="file" accept="audio/*" data-up="${s.key}" hidden></label>${v ? `<button class="btn alt" data-clear="${s.key}">Togli musica</button>` : ""}`;
+    if (s.type === "playlist") ctl = `<label class="btn alt file">Aggiungi musiche<input type="file" accept="audio/*" multiple data-up="${s.key}" hidden></label>`;
     if (s.type === "text") ctl = `<input class="txt" data-txt="${s.key}" value="${esc(v)}"><button class="btn" data-savetxt="${s.key}">Salva</button>`;
     if (s.type === "list") ctl = `<textarea data-list="${s.key}" rows="${Math.min(10, Math.max(3, v.length + 1))}">${esc(v.join("\n"))}</textarea>
       <p class="small">Una frase per riga: ne esce una a caso. Aggiungi righe per averne di più.</p><button class="btn" data-savelist="${s.key}">Salva</button>`;
@@ -128,7 +130,7 @@
       <p class="where"><b>Dove:</b> ${esc(s.where)}</p>
       ${preview(s, v)}
       <div class="ctl">${ctl}</div>
-      ${custom ? `<button class="linkbtn" data-reset="${s.key}">Ripristina l'originale</button>` : ""}
+      ${custom ? `<button class="linkbtn" data-reset="${s.key}">${s.type === "playlist" ? "Togli tutte le musiche" : "Ripristina l'originale"}</button>` : ""}
       <p class="small status"></p></article>`;
   }
   let outfitDraft = null;
@@ -215,6 +217,11 @@
       if (d.savetxt) await commit(d.savetxt, $(`[data-txt="${d.savetxt}"]`).value.trim());
       if (d.savelist) await commit(d.savelist, $(`[data-list="${d.savelist}"]`).value.split("\n").map((x) => x.trim()).filter(Boolean));
       if (d.clear) await commit(d.clear, "");
+      if (d.trackdel) {
+        const t = C.tracks(d.trackdel), x = t[+d.i];
+        if (!x || !confirm(`Togliere "${x.name}" dalla playlist?`)) return;
+        await commit(d.trackdel, t.filter((_, i) => i !== +d.i));
+      }
       if (d.reset) { status(d.reset, "Ripristino…"); await resetContent(d.reset); C._set(d.reset, undefined); await App.reloadContent(); refreshSlot(d.reset); status(d.reset, "Ripristinato l'originale."); }
       if ("fitadd" in d) { outfitDraft.push({ img: "", name: "Nuovo outfit", t: {}, shirt: "#ffffff", pants: "#1d1a16" }); $("#slot-outfits .ctl").innerHTML = outfitsHtml(); }
       if (d.fitdel) { outfitDraft.splice(+d.fitdel, 1); $("#slot-outfits .ctl").innerHTML = outfitsHtml(); }
@@ -252,7 +259,18 @@
     if (!f || !inp.closest("#admin")) return;
     const key = d.up || "outfits";
     try {
-      if (d.up) {
+      if (d.up && C.slot(d.up).type === "playlist") {
+        // più file insieme: si caricano uno alla volta e si aggiungono in coda
+        const files = [...inp.files], big = files.filter((x) => x.size > 20 * 1024 * 1024);
+        const ok = files.filter((x) => x.size <= 20 * 1024 * 1024), added = [];
+        for (const [i, x] of ok.entries()) {
+          status(key, `Caricamento ${i + 1} di ${ok.length}: ${x.name}…`);
+          added.push({ src: await upload(x, key, (x.name.split(".").pop() || "mp3").toLowerCase()), name: x.name.replace(/\.[^.]+$/, "").slice(0, 80) });
+        }
+        if (added.length) await commit(key, [...C.tracks(key), ...added]);
+        if (big.length) status(key, `Aggiunte ${added.length}. Troppo grandi (oltre 20 MB): ${big.map((x) => x.name).join(", ")}`);
+        else status(key, `Aggiunte ${added.length} musiche. A ogni partita ne parte una a caso.`);
+      } else if (d.up) {
         const s = C.slot(d.up);
         if (s.type === "audio") {
           if (f.size > 20 * 1024 * 1024) return status(key, "File troppo grande (massimo 20 MB).");
