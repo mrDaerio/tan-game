@@ -48,8 +48,8 @@
     },
     // passa a un'altra musica in dissolvenza (se quella nuova non c'è, resta la vecchia)
     crossfade(key, sec = 1.2) {
-      const src = C.get(key);
-      if (!src || Audio.muted || this.key === key) return;
+      if (Audio.muted || this.key === key) return;
+      const src = this.pick(key); if (!src) return;
       const old = this.el;
       this.key = key; this.el = new NativeAudio(src); this.el.loop = true; this.el.volume = 0;
       this.el.play().catch(() => {});
