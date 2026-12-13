@@ -239,7 +239,7 @@
   }
   function bubble(ctx) {
     if (!S.bubble) return;
-    const who = { suegra: [672, 230], suegro: [795, 230], tan: [190, 150] }[S.bubbleWho] || [672, 230];
+    const who = { suegra: [672, 230], suegro: [795, 230], tan: [190, 250] }[S.bubbleWho] || [672, 230];
     ctx.font = "22px Rubik, sans-serif";
     let size = 22; while (size > 15 && ctx.measureText(S.bubble).width > 520) { size--; ctx.font = `${size}px Rubik, sans-serif`; }
     const w = Math.min(560, ctx.measureText(S.bubble).width + 40), bx = clamp(who[0] - w / 2, 10, 950 - w), by = who[1] - 102;
