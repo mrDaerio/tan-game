@@ -1,30 +1,37 @@
 // ====== MISSIONE MESSICO: conquistare la famiglia di lei ======
 // Si ride di Tan, l'ospite impacciato, non del Messico.
-// Round 1: la prova della salsa. Intermezzo: le fajitas. Round 2: l'interrogatorio in spagnolo.
+// Round 1: componi una ricetta autentica a caso, poi mangiala con le salse extra piccanti.
+// Intermezzo: le fajitas. Round 2: l'interrogatorio in spagnolo.
 {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const rnd = (a, b) => a + Math.random() * (b - a);
-  const SALSA_T = 15, Q_T = 7, N_Q = 6;
+  const BUILD_T = 14, SALSA_T = 15, Q_T = 7, N_Q = 6, BITES = 6;
   const BTN = [0, 1, 2].map((i) => [318, 372 + i * 54, 620, 46]);
 
-  // "Nome | piccante (1-3)" e "domanda | giusta | sbagliata | sbagliata", dal pannello admin
-  const dishes = () => (C.get("messico_dishes") || []).map((l) => l.split("|").map((s) => s.trim())).filter((p) => p[0]).map((p) => ({ name: p[0], hot: clamp(parseInt(p[1]) || 1, 1, 3) }));
+  // dal pannello admin: "Piatto | ingrediente, ingrediente, …", ingredienti intrusi, "domanda | giusta | sbagliata | sbagliata"
+  const recipes = () => (C.get("messico_recipes") || []).map((l) => l.split("|").map((s) => s.trim())).filter((p) => p[0] && p[1])
+    .map((p) => ({ name: p[0], ok: p[1].split(",").map((s) => s.trim()).filter(Boolean) })).filter((r) => r.ok.length);
+  const FALLBACK = { name: "Tacos al pastor", ok: ["Tortilla di mais", "Carne al pastor", "Ananas", "Cipolla", "Coriandolo"] };
   const quiz = () => (C.get("messico_quiz") || []).map((l) => l.split("|").map((s) => s.trim())).filter((p) => p.length >= 3 && p.every(Boolean));
   const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
   let A, S;
   function reset() {
-    const ds = dishes();
+    const rs = recipes(), rec = rs.length ? rs[Math.floor(Math.random() * rs.length)] : FALLBACK;
+    const okSet = new Set(rec.ok.map((s) => s.toLowerCase()));
+    const bad = shuffle((C.get("messico_wrong_ingredients") || []).filter((s) => s && !okSet.has(s.trim().toLowerCase()))).slice(0, Math.max(3, 9 - Math.min(6, rec.ok.length)));
+    const good = shuffle([...rec.ok]).slice(0, 6);
     S = {
       t: 0, phase: "intro1", pt: 0, score: 0, appr: 30, pop: new A.Popups(),
       face: "face_main", faceT: 0, shake: 0, laugh: 0,
-      heat: 0, stun: 0, bites: 0, burns: 0, dishes: ds.length ? ds : [{ name: "Tacos", hot: 1 }], dish: null, chew: 0,
+      heat: 0, stun: 0, bites: 0, burns: 0, chew: 0, left: BITES, tacos: 0, salsa: "",
+      rec, need: good.length, built: [], wrong: 0, cards: shuffle([...good.map((n) => ({ n, ok: true })), ...bad.map((n) => ({ n: n.trim(), ok: false }))]).slice(0, 9),
       qs: shuffle(quiz()).slice(0, N_Q), qi: 0, qt: 0, picked: -1, order: [0, 1, 2], right: 0, said: "",
       bubble: "", bubbleWho: "suegra",
     };
-    nextDish();
+    S.salsa = pickText("messico_salsas") || "Salsa de habanero";
   }
-  function nextDish() { S.dish = S.dishes[Math.floor(Math.random() * S.dishes.length)]; }
+  const CARD = (i) => [318 + (i % 3) * 206, 136 + Math.floor(i / 3) * 62, 196, 54];
   function approve(d, x = 780, y = 262) {
     S.appr = clamp(S.appr + d, 0, 100);
     S.pop.add((d > 0 ? "+" : "") + d + " approvazione", x, y, { size: 18, color: d > 0 ? "#3dcf6f" : "#ff5a36", life: 1 });
@@ -44,22 +51,40 @@
     S.shake = Math.max(0, S.shake - dt); S.laugh = Math.max(0, S.laugh - dt);
     const tap = I.taps.length > 0 || I.keysPressed.has(" ") || I.keysPressed.has("Enter");
 
-    if (S.phase === "intro1" && S.pt > 1.8) phase("salsa");
+    if (S.phase === "intro1" && S.pt > 2.2) phase("build");
+    else if (S.phase === "build") {
+      for (const p of I.taps) S.cards.forEach((c, i) => {
+        const b = CARD(i);
+        if (c.used || p.x < b[0] || p.x > b[0] + b[2] || p.y < b[1] || p.y > b[1] + b[3]) return;
+        c.used = true;
+        if (c.ok) { S.built.push(c.n); S.score += 60; A.sfx("good"); approve(+2, 860, 372); }
+        else { S.wrong++; S.score = Math.max(0, S.score - 40); A.sfx("bad"); S.laugh = 1.1; approve(-4, 860, 372);
+          S.pop.add(pickText("messico_bad_pick"), 560, 372, { size: 18, color: "#fff", life: 1.6, vy: -6 }); }
+      });
+      const done = S.built.length >= S.need;
+      if (done || S.pt > BUILD_T) {
+        if (done) { const bonus = Math.round((BUILD_T - S.pt) * 25); S.score += bonus; approve(+6); S.bubble = pickText("messico_right"); S.bubbleWho = "suegra"; S.face = "face_grin"; S.faceT = 1.5; }
+        else { S.bubble = "Mijo… le falta algo."; S.bubbleWho = "suegra"; }
+        phase("intro_eat");
+      }
+    }
+    else if (S.phase === "intro_eat" && S.pt > 2.4) { phase("salsa"); S.bubble = ""; }
     else if (S.phase === "salsa") {
       S.heat = Math.max(0, S.heat - 24 * dt);
       S.stun = Math.max(0, S.stun - dt); S.chew = Math.max(0, S.chew - dt);
       if (tap && S.stun <= 0 && S.chew <= 0) {
-        const h = S.dish.hot;
-        S.heat += 16 + h * 13; S.chew = 0.18;
+        S.heat += 27; S.chew = 0.18; // tutto extra piccantissimo
         if (S.heat > 100) {
           S.heat = 100; S.stun = 1.6; S.burns++; S.face = "face_cry"; S.faceT = 1.8; S.shake = 0.4; S.laugh = 1.6; A.sfx("bad");
           approve(-6, 300, 200);
           S.pop.add(pickText("messico_too_hot"), 480, 300, { size: 22, color: "#fff", life: 1.8, vy: -10 });
         } else {
-          S.bites++; S.score += h * 40; A.sfx("tock");
-          if (S.bites % 3 === 0) approve(+3);
-          S.pop.add(S.dish.name, 470, 330, { size: 16, color: "#ffcf3f", life: 0.6 });
-          nextDish();
+          S.bites++; S.left--; S.score += 50; A.sfx("tock");
+          if (S.left <= 0) {
+            S.tacos++; S.score += 150; approve(+4); S.left = BITES;
+            S.pop.add(`Piatto finito! Altra salsa`, 470, 330, { size: 20, color: "#ffcf3f", life: 1 });
+            S.salsa = pickText("messico_salsas") || S.salsa;
+          }
         }
       }
       if (S.pt > SALSA_T) { phase("gag"); S.bubble = C.get("messico_gag_tan"); S.bubbleWho = "tan"; S.heat = 0; }
@@ -107,7 +132,8 @@
     A.finish(score, [
       S.verdict,
       `Approvazione della famiglia: ${S.appr}%`,
-      `Bocconi: ${S.bites} · ustioni: ${S.burns}`,
+      `${S.rec.name}: ${S.built.length}/${S.need} ingredienti giusti${S.wrong ? `, ${S.wrong} ${S.wrong === 1 ? "sbagliato" : "sbagliati"}` : ""}`,
+      `Piatti finiti: ${S.tacos} · ustioni: ${S.burns}`,
       `Spagnolo: ${S.right}/${S.qs.length}`,
     ]);
   }
@@ -164,15 +190,31 @@
     const sh = S.stun > 0 ? Math.sin(S.t * 50) * 3 : 0;
     A.drawChar(ctx, { x: 150 + sh, y: 600, h: 300, face: S.face, shirt: "#ffffff", pants: "#1d1a16", armL: 0.5, armR: S.chew > 0 ? 2.4 : 0.9 });
   }
+  const ING_COL = ["#b5532a", "#f7d046", "#f3efe6", "#3dae4a", "#a8d84e", "#d7261e", "#7a4a2a", "#e9e2c8"];
   function plate(ctx) {
-    const d = S.dish;
     ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(470, 455, 110, 34, 0, 0, 7); ctx.fill();
     ctx.strokeStyle = "#d9cdb6"; ctx.lineWidth = 3; ctx.stroke();
-    // taco stilizzato
-    ctx.fillStyle = "#f2c14e"; ctx.beginPath(); ctx.ellipse(470, 445, 62, 30, 0, Math.PI, 0); ctx.fill();
-    ctx.fillStyle = "#3dcf6f"; ctx.fillRect(420, 438, 100, 6); ctx.fillStyle = d.hot === 3 ? "#d7261e" : d.hot === 2 ? "#ff5a36" : "#3a9a4a"; ctx.fillRect(425, 432, 90, 6);
-    D().text(ctx, d.name, 470, 503, { size: 20, color: "#1d1a16", font: "Rubik" });
-    for (let i = 0; i < d.hot; i++) chili(ctx, 470 + (i - (d.hot - 1) / 2) * 34, 400);
+    // il piatto composto: base più uno strato per ingrediente giusto; mangiando si accorcia
+    const eat = S.phase === "salsa", k = eat ? 0.35 + 0.65 * S.left / BITES : 1, w = 64 * k;
+    ctx.fillStyle = "#f2c14e"; ctx.beginPath(); ctx.ellipse(470, 448, w, 26, 0, Math.PI, 0); ctx.fill();
+    S.built.forEach((n, i) => { ctx.fillStyle = ING_COL[i % ING_COL.length]; ctx.fillRect(470 - w * 0.8, 440 - i * 6, w * 1.6, 6); });
+    if (eat) {
+      ctx.fillStyle = "#d7261e"; for (let i = 0; i < 7; i++) ctx.fillRect(470 - w * 0.7 + i * w * 0.22, 432 - S.built.length * 6, 6, 6);
+      D().text(ctx, S.salsa + " · EXTRA PICCANTISSIMA", 470, 503, { size: 17, color: "#b3261e", font: "Rubik" });
+      for (let i = 0; i < 3; i++) chili(ctx, 436 + i * 34, 392 - S.built.length * 6);
+    } else D().text(ctx, S.rec.name, 470, 503, { size: 20, color: "#1d1a16", font: "Rubik" });
+  }
+  function cards(ctx) {
+    ctx.fillStyle = "rgba(29,26,22,.55)"; ctx.fillRect(306, 124, 640, 200);
+    S.cards.forEach((c, i) => {
+      const b = CARD(i);
+      D().rrect(ctx, b[0], b[1], b[2], b[3], 12);
+      ctx.fillStyle = !c.used ? "#fff8e6" : c.ok ? "#3dcf6f" : "#ff5a36"; ctx.fill();
+      ctx.strokeStyle = "#1d1a16"; ctx.lineWidth = 3; ctx.stroke();
+      ctx.font = "18px Rubik, sans-serif"; let size = 18; while (size > 12 && ctx.measureText(c.n).width > b[2] - 16) { size--; ctx.font = `${size}px Rubik, sans-serif`; }
+      D().text(ctx, c.n, b[0] + b[2] / 2, b[1] + b[3] / 2 + 1, { size, color: c.used ? "#fff" : "#1d1a16", font: "Rubik" });
+    });
+    D().text(ctx, `Ingredienti giusti: ${S.built.length}/${S.need}`, 626, 342, { size: 18, color: "#1d1a16", font: "Rubik" });
   }
   function chili(ctx, x, y) {
     ctx.fillStyle = "#d7261e"; ctx.beginPath(); ctx.moveTo(x - 12, y - 6); ctx.quadraticCurveTo(x + 14, y - 10, x + 12, y + 12); ctx.quadraticCurveTo(x + 2, y + 2, x - 12, y + 2); ctx.closePath(); ctx.fill();
@@ -214,7 +256,8 @@
   }
   function hud(ctx) {
     D().rrect(ctx, 14, 72, 270, 44, 12); ctx.fillStyle = "rgba(29,26,22,.85)"; ctx.fill();
-    const label = S.phase === "salsa" || S.phase === "intro1" ? `SALSA: ${Math.max(0, Math.ceil(SALSA_T - (S.phase === "salsa" ? S.pt : 0)))} SEC` : S.phase === "quiz" ? `DOMANDA ${Math.min(S.qi + 1, S.qs.length)}/${S.qs.length}` : "LA FAMIGLIA";
+    const left = (T) => Math.max(0, Math.ceil(T - S.pt));
+    const label = S.phase === "build" ? `CUCINA: ${left(BUILD_T)} SEC` : S.phase === "salsa" ? `MANGIA: ${left(SALSA_T)} SEC` : S.phase === "quiz" ? `DOMANDA ${Math.min(S.qi + 1, S.qs.length)}/${S.qs.length}` : "LA FAMIGLIA";
     D().text(ctx, `${label} · ${S.score} PT`, 139, 95, { size: 16, color: "#ffcf3f" });
     // approvazione
     D().rrect(ctx, 560, 72, 300, 44, 12); ctx.fillStyle = "rgba(29,26,22,.85)"; ctx.fill();
@@ -231,13 +274,16 @@
     ctx.save();
     if (S.shake > 0) ctx.translate(rnd(-6, 6) * S.shake * 2, rnd(-6, 6) * S.shake * 2);
     room(ctx); family(ctx); table(ctx); tan(ctx);
-    if (S.phase === "salsa" || S.phase === "intro1") { plate(ctx); thermo(ctx); }
+    if (["intro1", "build", "intro_eat", "salsa"].includes(S.phase)) plate(ctx);
+    if (S.phase === "build") cards(ctx);
+    if (S.phase === "salsa") thermo(ctx);
     if (S.phase === "quiz") answers(ctx);
     bubble(ctx);
     ctx.restore();
     hud(ctx);
     S.pop.draw(ctx);
-    if (S.phase === "intro1") banner(ctx, "ROUND 1: LA SALSA", "Tocca per mangiare. Se il termometro esplode, piangi davanti a tutti.");
+    if (S.phase === "intro1") banner(ctx, "ROUND 1: " + S.rec.name.toUpperCase(), "Componilo: tocca solo gli ingredienti giusti.");
+    if (S.phase === "intro_eat" && S.pt > 1) banner(ctx, "ORA MANGIALO", "Con le salse della casa. Tutte extra piccantissime.");
     if (S.phase === "salsa" && S.pt < 3) D().text(ctx, "Tocca per mangiare · aspetta che scenda il piccante", 480, 150, { size: 18, color: "#1d1a16", font: "Rubik" });
     if (S.phase === "intro2") banner(ctx, "ROUND 2: LA SUOCERA", "Ti fa domande in spagnolo. Tocca la traduzione giusta.");
     if (S.phase === "verdict") {
@@ -249,7 +295,8 @@
   GAMES.messico = {
     howto: [
       "Sei a cena dalla famiglia di lei. Obiettivo: riempire il cuore dell'approvazione.",
-      "Round 1, la salsa: tocca per mangiare. Ogni boccone scalda il termometro, di più se il piatto ha più peperoncini. Se arriva in cima, Tan piange davanti a tutti.",
+      "Round 1: ti capita una ricetta messicana autentica. Componila toccando solo gli ingredienti giusti.",
+      "Poi mangiala con le salse extra piccantissime: tocca per mangiare. Ogni boccone scalda il termometro: se arriva in cima, Tan piange davanti a tutti.",
       "Round 2, la suocera: ti parla in spagnolo, tocca la traduzione giusta. Più sei veloce, più punti.",
     ],
     memeList: "messico",
