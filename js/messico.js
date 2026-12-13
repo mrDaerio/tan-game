@@ -47,7 +47,13 @@
   function update(dt) {
     const I = A.input;
     S.t += dt; S.pt += dt; S.pop.update(dt);
-    S.faceT -= dt; if (S.faceT <= 0) S.face = "face_main";
+    S.faceT -= dt;
+    if (S.faceT <= 0) S.face = S.phase === "salsa" ? (S.heat > 62 ? "face_puff_big" : S.heat > 28 ? "face_puff" : "face_main") : "face_main";
+    // sbuffi d'aria dalla bocca: più forti quando brucia di più
+    S.puffs ??= [];
+    if (S.phase === "salsa" && S.heat > 28 && Math.random() < dt * (S.heat > 62 ? 9 : 3.5)) S.puffs.push({ x: 196, y: 362, vx: 90 + S.heat * 2.2, vy: -20 + Math.random() * 30, t: 0, r: S.heat > 62 ? 10 : 6 });
+    for (const p of S.puffs) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 1 - dt * 1.5; p.r += dt * 26; }
+    S.puffs = S.puffs.filter((p) => p.t < 0.9);
     S.shake = Math.max(0, S.shake - dt); S.laugh = Math.max(0, S.laugh - dt);
     const tap = I.taps.length > 0 || I.keysPressed.has(" ") || I.keysPressed.has("Enter");
 
@@ -189,6 +195,7 @@
   function tan(ctx) {
     const sh = S.stun > 0 ? Math.sin(S.t * 50) * 3 : 0;
     A.drawChar(ctx, { x: 150 + sh, y: 600, h: 300, face: S.face, shirt: "#ffffff", pants: "#1d1a16", armL: 0.5, armR: S.chew > 0 ? 2.4 : 0.9 });
+    for (const p of S.puffs || []) { ctx.fillStyle = `rgba(255,255,255,${0.85 * (1 - p.t / 0.9)})`; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.arc(p.x + p.r * 0.7, p.y - p.r * 0.3, p.r * 0.7, 0, 7); ctx.fill(); }
   }
   const ING_COL = ["#b5532a", "#f7d046", "#f3efe6", "#3dae4a", "#a8d84e", "#d7261e", "#7a4a2a", "#e9e2c8"];
   function plate(ctx) {

@@ -26,6 +26,8 @@
     // ---------- Facce di Tan ----------
     { key: "face_main", group: "Facce di Tan", type: "face", label: "Faccia normale", where: "Schermata iniziale; ping pong (in basso a sinistra); palestra; sfilata e posa finale", def: "assets/face_main.png" },
     { key: "face_grin", group: "Facce di Tan", type: "face", label: "Faccia felice", where: "Mappa accanto al nome; ping pong quando fai punto; palestra dopo una ripetizione buona; posa riuscita", def: "assets/face_grin.png" },
+    { key: "face_puff", group: "Facce di Tan", type: "face", label: "Soffio leggero", where: "Messico, mentre mangia il piccante: quando il termometro sale", def: "assets/face_puff.png" },
+    { key: "face_puff_big", group: "Facce di Tan", type: "face", label: "Soffio fortissimo", where: "Messico, mentre mangia il piccante: termometro quasi al massimo", def: "assets/face_puff_big.png" },
     { key: "face_cry", group: "Facce di Tan", type: "face", label: "Faccia disperata", where: "Ping pong quando perdi un punto; palestra quando sbagli", def: "assets/face_cry.png" },
 
     // ---------- Ping pong ----------
