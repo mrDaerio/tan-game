@@ -22,7 +22,12 @@
   }));
   const ready = (id) => !!window.GAMES[id];
 
-  const show = (id) => { document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("on", s.id === id)); scrollTo(0, 0); };
+  // schermate "di casa": qui suona la playlist homepage (continua senza ricominciare passando dall'una all'altra)
+  const HOME = ["title", "avatar", "hub", "board"];
+  const homeMusic = () => { if (HOME.some((id) => $("#" + id)?.classList.contains("on"))) Music.play("music_home"); };
+  const show = (id) => { document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("on", s.id === id)); scrollTo(0, 0); homeMusic(); };
+  // i browser bloccano l'audio finché non tocchi la pagina: al primo tocco la musica riparte
+  addEventListener("pointerdown", () => { if (!Audio.muted && Music.el && Music.el.paused) Music.el.play().catch(() => {}); }, true);
 
   // ---------- Titolo ----------
   $("#nameIn").value = Player.name;
@@ -93,7 +98,7 @@
   $("#path").addEventListener("click", (e) => { const b = e.target.closest(".stage"); if (b && !b.disabled) openGame(b.dataset.id); });
   $("#rename").addEventListener("click", () => show("title"));
   $("#toAvatar").addEventListener("click", openAvatar);
-  $("#mute").addEventListener("click", () => { Audio.muted = !Audio.muted; Store.set("muted", Audio.muted); if (Audio.muted) Music.stop(); renderHub(); });
+  $("#mute").addEventListener("click", () => { Audio.muted = !Audio.muted; Store.set("muted", Audio.muted); if (Audio.muted) Music.stop(); else homeMusic(); renderHub(); });
   $("#toBoard").addEventListener("click", () => openBoard("total"));
 
   // ---------- Gioco ----------
@@ -118,7 +123,7 @@
   }
 
   async function onEnd(g, score, summary) {
-    Music.stop();
+    // la musica della partita continua sul riepilogo; cambia quando torni a mappa o classifica
     const prev = Board.myBest(curId);
     const okSend = await Board.submit(curId, Player.name, score);
     const rec = score > prev;
@@ -209,7 +214,7 @@
   Players.load();
   App.ready = contentReady;
   contentReady.then(() => {
-    applyTexts();
+    applyTexts(); homeMusic();
     return Promise.all([loadAssets(), fontsReady, loadRival()]);
   }).then(() => {
     $("#loadMsg").textContent = Player.name ? `Bentornato, ${Player.name}.` : "Scrivi un nome e si parte.";

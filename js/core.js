@@ -39,7 +39,7 @@
       this.last[key] = src; return src;
     },
     play(key) {
-      if (this.key === key && this.el) return;
+      if (this.key === key && this.el) { if (this.el.paused && !Audio.muted) this.el.play().catch(() => {}); return; }
       const src = this.pick(key);
       if (this.key === key && this.el) return;
       this.stop(); if (!src || Audio.muted) return;

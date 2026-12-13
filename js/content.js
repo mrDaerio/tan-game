@@ -19,6 +19,7 @@
     // ---------- Generale ----------
     { key: "title_text", group: "Generale", type: "text", label: "Testo della schermata iniziale", where: "Schermata iniziale, sotto il titolo",
       def: "Sei Tan. Attraversa le fasi della sua vita, una sfida alla volta: ping pong, palestra, passerella e altro. Ogni minigioco vale punti, e i punti finiscono in classifica." },
+    { key: "music_home", group: "Generale", type: "playlist", label: "Musiche della homepage", where: "Schermata iniziale, scelta avatar, mappa e classifica: una a caso ogni volta che ci torni da una partita (nessuna = silenzio)", def: [] },
     { key: "hero_tag", group: "Generale", type: "text", label: "Scritta sotto la faccia", where: "Schermata iniziale, etichetta nera sotto la faccia", def: "Buon compleanno!" },
     { key: "memes_generic", group: "Generale", type: "list", label: "Frasi generiche", where: "Inizio e fine dei minigiochi che non hanno frasi proprie",
       def: ["Tan ha caricato il gioco. Ora caricherà la panca.", "Livello di eleganza: illegale.", "Achievement sbloccato: compleanno.", "Questo gioco è stato testato su un solo utente: Tan."] },
