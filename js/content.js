@@ -91,7 +91,8 @@
     { key: "memes_messico", group: "Messico", type: "list", label: "Frasi di inizio e fine", where: "Schermata delle istruzioni e schermata finale", def: ["Regola numero uno: non dire mai «non è tanto piccante».", "Si mangia finché la abuela dice basta. Non dice mai basta.", "Il vero boss finale è la suocera."] },
 
     // ---------- Tan Souls ----------
-    { key: "music_souls", group: "Tan Souls", type: "audio", label: "Musica del boss", where: "Suona per tutto lo scontro (vuoto = nessuna musica)", def: "" },
+    { key: "music_souls", group: "Tan Souls", type: "audio", label: "Musica del boss: prima fase", where: "Dall'inizio dello scontro finché il bug ha più di metà vita (vuoto = nessuna musica)", def: "" },
+    { key: "music_souls2", group: "Tan Souls", type: "audio", label: "Musica del boss: quando si incazza", where: "Parte in dissolvenza quando il bug scende sotto metà vita (vuoto = continua la musica della prima fase)", def: "" },
     { key: "souls_boss_name", group: "Tan Souls", type: "text", label: "Nome del boss", where: "Titolo all'inizio dello scontro e sopra la barra della vita del boss", def: "IL BUG IN PRODUZIONE" },
     { key: "souls_boss_face", group: "Tan Souls", type: "face", label: "Faccia sulla testa del boss", where: "Incollata sulla testa dell'insetto (vuoto = solo insetto)", def: "" },
     { key: "souls_boss_lines", group: "Tan Souls", type: "list", label: "Battute del boss", where: "Ogni tanto sopra il boss, quando prepara un attacco", def: ["Funziona sul mio computer.", "Deploy di venerdì alle 18.", "Chi ha toccato la produzione?", "Ho 99 problemi e tu sei il centesimo.", "Il ticket è stato chiuso come 'non riproducibile'."] },

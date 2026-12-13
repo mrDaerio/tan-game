@@ -108,7 +108,7 @@
     B.t += dt; B.flash = Math.max(0, B.flash - dt);
     if (B.state === "dead") { B.y = Math.min(0, B.y + 300 * dt); return; }
     if (B.hp <= 0) { B.hp = 0; bossState("dead", 9); S.end = "win"; S.endT = 0; A.sfx("win"); return; }
-    if (!B.p2 && B.hp < BOSS_HP / 2) { B.p2 = true; S.pop.add("HOTFIX FALLITO: il bug si arrabbia", 480, 200, { size: 26, color: "#ff5a36", life: 2.2, vy: -10 }); S.shake = 0.5; }
+    if (!B.p2 && B.hp < BOSS_HP / 2) { B.p2 = true; S.pop.add("HOTFIX FALLITO: il bug si arrabbia", 480, 200, { size: 26, color: "#ff5a36", life: 2.2, vy: -10 }); S.shake = 0.5; Music.crossfade("music_souls2", 1.0); }
     const sp = B.p2 ? 1.3 : 1;
 
     if (B.state === "idle") {

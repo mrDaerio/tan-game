@@ -28,15 +28,33 @@
 
   // ---------- Musica (file caricati dall'admin) ----------
   const Music = {
-    el: null, key: null,
+    el: null, key: null, fading: [], VOL: 0.55,
     play(key) {
       const src = C.get(key);
       if (this.key === key && this.el) return;
       this.stop(); if (!src || Audio.muted) return;
-      this.key = key; this.el = new NativeAudio(src); this.el.loop = true; this.el.volume = 0.55;
+      this.key = key; this.el = new NativeAudio(src); this.el.loop = true; this.el.volume = this.VOL;
       this.el.play().catch(() => {});
     },
-    stop() { if (this.el) { this.el.pause(); this.el = null; } this.key = null; },
+    // passa a un'altra musica in dissolvenza (se quella nuova non c'è, resta la vecchia)
+    crossfade(key, sec = 1.2) {
+      const src = C.get(key);
+      if (!src || Audio.muted || this.key === key) return;
+      const old = this.el;
+      this.key = key; this.el = new NativeAudio(src); this.el.loop = true; this.el.volume = 0;
+      this.el.play().catch(() => {});
+      const nu = this.el, t0 = performance.now();
+      if (old) this.fading.push(old);
+      const step = () => {
+        const k = Math.min(1, (performance.now() - t0) / (sec * 1000));
+        if (this.el === nu) nu.volume = this.VOL * k;
+        if (old) old.volume = this.VOL * (1 - k);
+        if (k < 1) requestAnimationFrame(step);
+        else if (old) { old.pause(); this.fading = this.fading.filter((e) => e !== old); }
+      };
+      requestAnimationFrame(step);
+    },
+    stop() { if (this.el) { this.el.pause(); this.el = null; } for (const e of this.fading) e.pause(); this.fading = []; this.key = null; },
   };
 
   // ---------- Storage sicuro ----------
