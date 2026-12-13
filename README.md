@@ -86,6 +86,8 @@ create policy "players: inseriscono tutti" on public.players for insert to anon,
 create policy "players: aggiornano tutti" on public.players for update to anon, authenticated using (true) with check (true);
 create policy "players: cancella solo admin" on public.players for delete to authenticated
   using ((auth.jwt() ->> 'email') = 'dario@example.com');
+grant select, insert, update on public.players to anon, authenticated; -- le tabelle nuove non danno permessi ad anon da sole
+grant delete on public.players to authenticated;
 
 -- selfie: bucket pubblico "selfies" (2 MB, solo immagini), chiunque può caricare, cancella solo admin
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
