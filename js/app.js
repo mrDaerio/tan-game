@@ -1,0 +1,124 @@
+// ====== APP: schermate, mappa, risultati, classifica ======
+{
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  // Icone semplici disegnate a mano
+  const ICON = {
+    pingpong: '<svg viewBox="0 0 64 64"><circle cx="26" cy="26" r="18" fill="#ff5a36" stroke="#1d1a16" stroke-width="4"/><path d="M38 38l14 14" stroke="#1d1a16" stroke-width="8" stroke-linecap="round"/><circle cx="50" cy="14" r="6" fill="#fff" stroke="#1d1a16" stroke-width="3"/></svg>',
+    moda: '<svg viewBox="0 0 64 64"><path d="M32 14a6 6 0 1 1 6 6c-3 0-6 2-6 5v3M8 48l24-20 24 20z" fill="none" stroke="#1d1a16" stroke-width="4" stroke-linejoin="round"/><path d="M8 48h48" stroke="#2952ff" stroke-width="6"/></svg>',
+    gym: '<svg viewBox="0 0 64 64"><path d="M14 32h36" stroke="#1d1a16" stroke-width="6"/><rect x="6" y="18" width="10" height="28" rx="3" fill="#ff5a36" stroke="#1d1a16" stroke-width="3"/><rect x="48" y="18" width="10" height="28" rx="3" fill="#ff5a36" stroke="#1d1a16" stroke-width="3"/></svg>',
+    messico: '<svg viewBox="0 0 64 64"><path d="M22 12c6 0 8 6 8 10 10 2 18 12 18 26 0 4-4 6-8 4-10-4-20-16-20-30 0-4 0-8 2-10z" fill="#ff5a36" stroke="#1d1a16" stroke-width="4" stroke-linejoin="round"/><path d="M28 14c2-4 6-6 10-4" stroke="#1d1a16" stroke-width="4" fill="none" stroke-linecap="round"/></svg>',
+    souls: '<svg viewBox="0 0 64 64"><path d="M32 6v40M22 40h20M32 46v12" stroke="#1d1a16" stroke-width="5" stroke-linecap="round"/><path d="M20 58c4-8 8-10 12-10s8 2 12 10z" fill="#ff5a36" stroke="#1d1a16" stroke-width="3"/></svg>',
+    softair: '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="20" fill="none" stroke="currentColor" stroke-width="4"/><path d="M32 4v16M32 44v16M4 32h16M44 32h16" stroke="currentColor" stroke-width="4"/><circle cx="32" cy="32" r="4" fill="#ff5a36"/></svg>',
+  };
+
+  const STAGES = [
+    { id: "pingpong", era: "Il circolo", title: "Ping pong", text: "Sfida ROBO-PONG 3000. Primo a 7." },
+    { id: "moda", era: "La passerella", title: "Moda", text: "Sfilata contro il modello rivale." },
+    { id: "gym", era: "L'era del bilanciere", title: "Palestra", text: "Tre esercizi, tutti maxati." },
+    { id: "messico", era: "La famiglia di lei", title: "Missione Messico", text: "Conquistare la famiglia. E il piccante." },
+    { id: "souls", era: "Il falò", title: "Tan Souls", text: "Prepararsi a morire. Molto." },
+    { id: "softair", era: "Gran finale", title: "Softair", text: "Operazione compleanno.", final: true },
+  ];
+  const ready = (id) => !!window.GAMES[id];
+
+  const show = (id) => { document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("on", s.id === id)); scrollTo(0, 0); };
+
+  // ---------- Titolo ----------
+  $("#nameIn").value = Player.name;
+  $("#nameForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const n = $("#nameIn").value.trim().slice(0, 20);
+    if (!n) return;
+    Player.name = n; Audio.unlock(); renderHub(); show("hub");
+  });
+
+  // ---------- Mappa ----------
+  function renderHub() {
+    $("#whoName").textContent = Player.name;
+    $("#path").innerHTML = STAGES.map((s) => {
+      const ok = ready(s.id), best = ok ? Board.myBest(s.id) : 0;
+      return `<button class="stage${s.final ? " final" : ""}" data-id="${s.id}" ${ok ? "" : "disabled"}>
+        ${ICON[s.id]}<span class="era">${esc(s.era)}</span><h3>${esc(s.title)}</h3><span>${esc(s.text)}</span>
+        <span class="best">${ok ? `<span>Record: ${best}</span><span class="play">Gioca</span>` : '<span class="lock">In arrivo</span>'}</span>
+      </button>`;
+    }).join("");
+    const tot = STAGES.filter((s) => ready(s.id)).reduce((a, s) => a + Board.myBest(s.id), 0);
+    $("#totalMine").textContent = `I tuoi punti totali: ${tot}`;
+    $("#mute").textContent = Audio.muted ? "Audio: no" : "Audio: sì";
+  }
+  $("#path").addEventListener("click", (e) => { const b = e.target.closest(".stage"); if (b && !b.disabled) openGame(b.dataset.id); });
+  $("#rename").addEventListener("click", () => show("title"));
+  $("#mute").addEventListener("click", () => { Audio.muted = !Audio.muted; Store.set("muted", Audio.muted); renderHub(); });
+  $("#toBoard").addEventListener("click", () => openBoard("total"));
+
+  // ---------- Gioco ----------
+  let curId = null;
+  function card(html) { $("#card").innerHTML = html; $("#over").classList.add("on"); }
+  function hideCard() { $("#over").classList.remove("on"); }
+
+  function openGame(id) {
+    curId = id;
+    const g = GAMES[id], st = STAGES.find((s) => s.id === id);
+    $("#playTitle").textContent = st.title;
+    show("play");
+    Engine.stop();
+    // schermata di attesa disegnata dal gioco (se ha un'anteprima)
+    const ctx = Engine.ctx; ctx.fillStyle = "#1d1a16"; ctx.fillRect(0, 0, Engine.W, Engine.H);
+    g.preview && g.preview(ctx);
+    card(`<h2>${esc(st.title)}</h2>
+      <ul class="howto">${g.howto.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>
+      <p class="meme">${esc(meme(g.memeList || "generic"))}</p>
+      <div class="row"><button class="btn" id="go">Via!</button></div>`);
+    $("#go").focus();
+    $("#go").onclick = () => { hideCard(); Audio.unlock(); Engine.start(g, onEnd); };
+  }
+
+  async function onEnd(g, score, summary) {
+    const prev = Board.myBest(curId);
+    const okSend = await Board.submit(curId, Player.name, score);
+    const rec = score > prev;
+    if (rec) Audio.sfx("win");
+    card(`<h2>${rec ? "Nuovo record!" : "Fine"}</h2>
+      <div class="score">${score}</div>
+      <ul>${summary.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>
+      <p class="meme">${esc(meme(g.endMemeList ? g.endMemeList(score) : (g.memeList || "generic")))}</p>
+      ${okSend ? "" : '<p class="small">Classifica online non raggiungibile: punteggio salvato solo qui.</p>'}
+      <div class="row"><button class="btn" id="again">Riprova</button><button class="btn blue" id="lbGo">Classifica</button><button class="btn alt" id="mapGo">Mappa</button></div>`);
+    $("#again").focus();
+    $("#again").onclick = () => openGame(curId);
+    $("#lbGo").onclick = () => { hideCard(); openBoard(curId); };
+    $("#mapGo").onclick = () => { hideCard(); renderHub(); show("hub"); };
+  }
+  $("#quit").addEventListener("click", () => { Engine.stop(); hideCard(); renderHub(); show("hub"); });
+
+  // ---------- Classifica ----------
+  let boardTab = "total";
+  async function openBoard(tab) {
+    boardTab = tab; show("board");
+    const tabs = [{ id: "total", title: "Complessiva" }, ...STAGES.filter((s) => ready(s.id))];
+    $("#tabs").innerHTML = tabs.map((t) => `<button data-t="${t.id}" aria-pressed="${t.id === tab}">${esc(t.title)}</button>`).join("");
+    $("#lbBody").innerHTML = '<tr><td></td><td>Caricamento…</td><td></td></tr>';
+    const tb = await Board.tables();
+    const rows = (tb[tab] || []).slice(0, 50);
+    $("#lbBody").innerHTML = rows.length ? "" : '<tr><td></td><td>Ancora nessun punteggio. Sii il primo.</td><td></td></tr>';
+    rows.forEach((r, i) => {
+      const tr = document.createElement("tr"); if (r.name === Player.name) tr.className = "me";
+      for (const v of [i + 1, r.name, r.score]) { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); }
+      $("#lbBody").appendChild(tr);
+    });
+    $("#lbNote").textContent = Board.shared
+      ? "La complessiva somma il miglior punteggio di ogni minigioco."
+      : "Classifica locale: per ora vedi solo i punteggi giocati su questo dispositivo. La complessiva somma il miglior punteggio di ogni minigioco.";
+  }
+  $("#tabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) openBoard(b.dataset.t); });
+  $("#boardBack").addEventListener("click", () => { renderHub(); show("hub"); });
+
+  // ---------- Avvio ----------
+  Engine.init($("#cv"));
+  const fontsReady = document.fonts ? document.fonts.load("20px Bungee").catch(() => {}) : Promise.resolve();
+  Promise.all([loadAssets(), fontsReady]).then(() => {
+    $("#loadMsg").textContent = Player.name ? `Bentornato, ${Player.name}.` : "Scrivi un nome e si parte.";
+  });
+}
