@@ -37,7 +37,7 @@ Le regole su Supabase permettono di scrivere solo a quell'email.
 - `js/core.js`: motore, input, audio, musica, personaggio (testa-foto + corpo disegnato), classifica
 - `js/app.js`: mappa delle fasi, risultati, classifica
 - `js/admin.js`: pannello admin
-- `js/pingpong.js`, `js/gym.js`, `js/fashion.js`: minigiochi. Un nuovo minigioco si registra come `GAMES.<id>` con `howto`, `init`, `update`, `draw`
+- `js/pingpong.js`, `js/gym.js`, `js/fashion.js`, `js/souls.js`: minigiochi. Un nuovo minigioco si registra come `GAMES.<id>` con `howto`, `init`, `update`, `draw`
 - `js/rival.js`: il modello rivale della sfilata (caricatura disegnata, o la faccia caricata dall'admin)
 - `assets/`: foto originali
 

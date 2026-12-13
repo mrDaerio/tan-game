@@ -1,6 +1,6 @@
 // ====== PING PONG: Tan contro ROBO-PONG 3000 ======
 {
-  const L = 2.74, HW = 0.7625, NET = 0.1525, G = 6, WIN = 7;
+  const L = 2.74, HW = 0.7625, NET = 0.1525, G = 6, WIN = 3;
   const CAMZ = -1.5, CAMY = 0.85, F = 600, CX = 480, HOR = 150;
   const PZ = -0.08, BZ = L + 0.08, REACH = 0.3, BOT_REACH = 0.22;
   const proj = (x, y, z) => { const d = Math.max(0.2, z - CAMZ); return [CX + x * F / d, HOR - (y - CAMY) * F / d, F / d]; };
@@ -20,7 +20,7 @@
     };
     prepServe();
   }
-  const level = () => 1 + Math.floor((S.ps + S.bs) / 3);
+  const level = () => 1 + Math.floor((S.ps + S.bs) / 2);
 
   function prepServe() {
     S.state = "serve"; S.t = 0; S.rally = 0; S.bounces = { P: 0, B: 0 }; S.last = null;
@@ -89,7 +89,7 @@
 
   function endMatch() {
     const won = S.ps >= WIN;
-    const score = S.ps * 100 + S.bestRally * 15 + S.smashWins * 50 + (won ? 1000 + (WIN - S.bs) * 100 : 0);
+    const score = S.ps * 200 + S.bestRally * 15 + S.smashWins * 75 + (won ? 1000 + (WIN - S.bs) * 250 : 0);
     A.finish(score, [
       won ? `Vittoria ${S.ps}-${S.bs}` : `Sconfitta ${S.ps}-${S.bs}`,
       `Scambio più lungo: ${S.bestRally} colpi`,
@@ -259,7 +259,7 @@
       "Muovi il mouse o il dito: la racchetta segue.",
       "La palla si rimanda da sola se la racchetta è sotto di lei: colpisci col bordo per angolare.",
       "Scatta verso l'alto (o tieni premuto spazio) mentre colpisci: SMASH, più veloce ma più rischioso.",
-      "Primo a 7. Il bot migliora ogni 3 punti.",
+      "Al meglio dei 5: chi arriva per primo a 3 vince. Il bot migliora ogni 2 punti.",
     ],
     memeList: "pingpong",
     endMemeList: (s) => (s >= 1000 ? "pingpong" : "pingpongLose"),

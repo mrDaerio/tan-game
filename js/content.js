@@ -7,7 +7,7 @@
 //       text = una riga · list = più righe, ne esce una a caso · outfits = elenco degli outfit
 {
   const STAGE_DEF = [
-    ["pingpong", "Il circolo", "Ping pong", "Sfida ROBO-PONG 3000. Primo a 7."],
+    ["pingpong", "Il circolo", "Ping pong", "Sfida ROBO-PONG 3000. Al meglio dei 5."],
     ["moda", "La passerella", "Moda", "Sfilata contro il modello rivale."],
     ["gym", "L'era del bilanciere", "Palestra", "Tre esercizi, tutti maxati."],
     ["messico", "La famiglia di lei", "Missione Messico", "Conquistare la famiglia. E il piccante."],
@@ -61,6 +61,16 @@
     { key: "photo_gym2", group: "Palestra", type: "image", label: "Poster a destra", where: "Muro della palestra, poster di destra", def: "assets/photo_gym2.jpg" },
     { key: "poster_right", group: "Palestra", type: "text", label: "Scritta del poster a destra", where: "Sotto il poster di destra", def: "NO PAIN NO TAN" },
     { key: "memes_gym", group: "Palestra", type: "list", label: "Frasi", where: "In basso durante gli esercizi (ogni tanto), istruzioni e schermata finale", def: ["Hai già detto 'palestra' 4 volte in questa frase.", "Il giorno delle gambe è oggi. Anche domani.", "Proteine nel caffè, caffè nelle proteine.", "Il bilanciere ha chiesto pietà.", "Non è sudore, è il grasso che piange."] },
+
+    // ---------- Tan Souls ----------
+    { key: "music_souls", group: "Tan Souls", type: "audio", label: "Musica del boss", where: "Suona per tutto lo scontro (vuoto = nessuna musica)", def: "" },
+    { key: "souls_boss_name", group: "Tan Souls", type: "text", label: "Nome del boss", where: "Titolo all'inizio dello scontro e sopra la barra della vita del boss", def: "IL BUG IN PRODUZIONE" },
+    { key: "souls_boss_face", group: "Tan Souls", type: "face", label: "Faccia sulla testa del boss", where: "Incollata sulla testa dell'insetto (vuoto = solo insetto)", def: "" },
+    { key: "souls_boss_lines", group: "Tan Souls", type: "list", label: "Battute del boss", where: "Ogni tanto sopra il boss, quando prepara un attacco", def: ["Funziona sul mio computer.", "Deploy di venerdì alle 18.", "Chi ha toccato la produzione?", "Ho 99 problemi e tu sei il centesimo.", "Il ticket è stato chiuso come 'non riproducibile'."] },
+    { key: "souls_flask", group: "Tan Souls", type: "text", label: "Nome della cura", where: "In alto a sinistra (\"… x3\") e nel riepilogo finale", def: "Caffè" },
+    { key: "souls_death", group: "Tan Souls", type: "list", label: "Frasi quando muori", where: "Sotto la scritta SEI MORTO", def: ["Hai provato a spegnerlo e riaccenderlo?", "git blame: Tan", "Tornerà dopo il refactoring.", "Il bug era una feature."] },
+    { key: "souls_win", group: "Tan Souls", type: "list", label: "Frasi quando vinci", where: "Sotto la scritta BUG RISOLTO", def: ["Ticket chiuso. Ne sono stati aperti altri 12.", "Merge approvato.", "In produzione regna la pace. Per ora."] },
+    { key: "memes_souls", group: "Tan Souls", type: "list", label: "Frasi di inizio e fine", where: "Schermata delle istruzioni e schermata finale", def: ["Preparati a morire. In loop.", "Rotolare è sempre la risposta.", "Lode al caffè!", "Il boss ha 500 errori e nessun test."] },
 
     // ---------- Mappa ----------
     ...STAGE_DEF.flatMap(([id, era, title, text]) => [

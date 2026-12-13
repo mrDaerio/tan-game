@@ -47,6 +47,7 @@
   // ---------- Input ----------
   const Input = {
     x: W / 2, y: H / 2, vx: 0, vy: 0, down: false, pressed: false, released: false,
+    pointers: new Map(), taps: [], // multi-tocco: dita appoggiate ora, e quelle appena appoggiate in questo frame
     keys: new Set(), keysPressed: new Set(),
     _lx: W / 2, _ly: H / 2,
     bind(canvas) {
@@ -55,10 +56,11 @@
         this.x = (e.clientX - r.left) / r.width * W;
         this.y = (e.clientY - r.top) / r.height * H;
       };
-      canvas.addEventListener("pointermove", (e) => { pos(e); });
-      canvas.addEventListener("pointerdown", (e) => { pos(e); this.down = true; this.pressed = true; Audio.unlock(); canvas.setPointerCapture?.(e.pointerId); e.preventDefault(); });
-      canvas.addEventListener("pointerup", (e) => { pos(e); this.down = false; this.released = true; });
-      canvas.addEventListener("pointercancel", () => { this.down = false; });
+      const at = (e) => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; };
+      canvas.addEventListener("pointermove", (e) => { pos(e); if (this.pointers.has(e.pointerId)) this.pointers.set(e.pointerId, at(e)); });
+      canvas.addEventListener("pointerdown", (e) => { pos(e); this.down = true; this.pressed = true; const p = at(e); this.pointers.set(e.pointerId, p); this.taps.push(p); Audio.unlock(); canvas.setPointerCapture?.(e.pointerId); e.preventDefault(); });
+      canvas.addEventListener("pointerup", (e) => { pos(e); this.pointers.delete(e.pointerId); this.down = this.pointers.size > 0; this.released = true; });
+      canvas.addEventListener("pointercancel", (e) => { this.pointers.delete(e.pointerId); this.down = this.pointers.size > 0; });
       window.addEventListener("keydown", (e) => {
         if (!Engine.current) return;
         if ([" ", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) e.preventDefault();
@@ -73,7 +75,10 @@
       this.vy += ((this.y - this._ly) / Math.max(dt, 1e-3) - this.vy) * k;
       this._lx = this.x; this._ly = this.y;
     },
-    endFrame() { this.pressed = false; this.released = false; this.keysPressed.clear(); },
+    endFrame() { this.pressed = false; this.released = false; this.keysPressed.clear(); this.taps = []; },
+    // un dito è dentro il rettangolo? (held: appoggiato ora, tapped: appena appoggiato)
+    held(x, y, w, h) { for (const p of this.pointers.values()) if (p.x >= x && p.x <= x + w && p.y >= y && p.y <= y + h) return true; return false; },
+    tapped(x, y, w, h) { return this.taps.some((p) => p.x >= x && p.x <= x + w && p.y >= y && p.y <= y + h); },
     hit(...keys) { return keys.some((k) => this.keysPressed.has(k)); },
   };
 
