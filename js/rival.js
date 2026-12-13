@@ -1,4 +1,4 @@
-// ====== IL MODELLO RIVALE: caricatura disegnata, oppure una foto scelta in config.js ======
+// ====== IL MODELLO RIVALE: caricatura disegnata, oppure la foto caricata dal pannello admin ======
 {
   const W = 240, H = 285;
 
@@ -95,27 +95,17 @@
     return c;
   }
 
-  // Foto personalizzata: ritaglio ovale, come le facce di Tan
-  function photoFace(img, crop) {
-    const c = document.createElement("canvas"); c.width = W; c.height = H;
-    const x = c.getContext("2d");
-    const [cx, cy, cw, ch] = crop || [0, 0, 1, 1];
-    let sx = cx * img.width, sy = cy * img.height, sw = cw * img.width, sh = ch * img.height;
-    const r = W / H; // adatta il ritaglio alle proporzioni della testa
-    if (sw / sh > r) { const n = sh * r; sx += (sw - n) / 2; sw = n; } else { const n = sw / r; sy += (sh - n) / 2; sh = n; }
-    x.save(); x.beginPath(); x.ellipse(W / 2, H / 2, W / 2 - 4, H / 2 - 4, 0, 0, 7); x.clip();
-    x.drawImage(img, sx, sy, sw, sh, 0, 0, W, H); x.restore();
-    return c;
-  }
-
+  // Faccia del rivale: se l'admin ne ha caricata una (contenuto "rival_face") si usa quella,
+  // già ritagliata a ovale dal pannello; altrimenti la caricatura.
   window.loadRival = () => new Promise((res) => {
-    const cfg = (window.CONFIG && CONFIG.rival) || {};
     images.face_rival = drawCaricature(0.8);
     images.face_rival_squint = drawCaricature(0.55);
-    if (!cfg.photo) return res();
+    const src = C.get("rival_face");
+    if (!src) return res();
     const im = new Image();
-    im.onload = () => { images.face_rival = images.face_rival_squint = photoFace(im, cfg.crop); res(); };
-    im.onerror = () => { console.warn("foto del rivale non trovata", cfg.photo); res(); };
-    im.src = cfg.photo;
+    im.onload = () => { images.face_rival = images.face_rival_squint = im; res(); };
+    im.onerror = () => { console.warn("faccia del rivale non trovata", src); res(); };
+    im.src = src;
   });
+  window.drawCaricature = drawCaricature;
 }

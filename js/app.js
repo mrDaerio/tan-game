@@ -13,14 +13,13 @@
     softair: '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="20" fill="none" stroke="currentColor" stroke-width="4"/><path d="M32 4v16M32 44v16M4 32h16M44 32h16" stroke="currentColor" stroke-width="4"/><circle cx="32" cy="32" r="4" fill="#ff5a36"/></svg>',
   };
 
-  const STAGES = [
-    { id: "pingpong", era: "Il circolo", title: "Ping pong", text: "Sfida ROBO-PONG 3000. Primo a 7." },
-    { id: "moda", era: "La passerella", title: "Moda", text: "Sfilata contro il modello rivale." },
-    { id: "gym", era: "L'era del bilanciere", title: "Palestra", text: "Tre esercizi, tutti maxati." },
-    { id: "messico", era: "La famiglia di lei", title: "Missione Messico", text: "Conquistare la famiglia. E il piccante." },
-    { id: "souls", era: "Il falò", title: "Tan Souls", text: "Prepararsi a morire. Molto." },
-    { id: "softair", era: "Gran finale", title: "Softair", text: "Operazione compleanno.", final: true },
-  ];
+  // Titoli e testi delle fasi: dal catalogo contenuti (modificabili dal pannello admin)
+  const STAGES = C.STAGE_IDS.map((id) => ({
+    id, final: id === "softair",
+    get era() { return C.get(`stage_${id}_era`); },
+    get title() { return C.get(`stage_${id}_title`); },
+    get text() { return C.get(`stage_${id}_text`); },
+  }));
   const ready = (id) => !!window.GAMES[id];
 
   const show = (id) => { document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("on", s.id === id)); scrollTo(0, 0); };
@@ -50,7 +49,7 @@
   }
   $("#path").addEventListener("click", (e) => { const b = e.target.closest(".stage"); if (b && !b.disabled) openGame(b.dataset.id); });
   $("#rename").addEventListener("click", () => show("title"));
-  $("#mute").addEventListener("click", () => { Audio.muted = !Audio.muted; Store.set("muted", Audio.muted); renderHub(); });
+  $("#mute").addEventListener("click", () => { Audio.muted = !Audio.muted; Store.set("muted", Audio.muted); if (Audio.muted) Music.stop(); renderHub(); });
   $("#toBoard").addEventListener("click", () => openBoard("total"));
 
   // ---------- Gioco ----------
@@ -72,10 +71,11 @@
       <p class="meme">${esc(meme(g.memeList || "generic"))}</p>
       <div class="row"><button class="btn" id="go">Via!</button></div>`);
     $("#go").focus();
-    $("#go").onclick = () => { hideCard(); Audio.unlock(); Engine.start(g, onEnd); };
+    $("#go").onclick = () => { hideCard(); Audio.unlock(); Music.play("music_" + id); Engine.start(g, onEnd); };
   }
 
   async function onEnd(g, score, summary) {
+    Music.stop();
     const prev = Board.myBest(curId);
     const okSend = await Board.submit(curId, Player.name, score);
     const rec = score > prev;
@@ -91,7 +91,7 @@
     $("#lbGo").onclick = () => { hideCard(); openBoard(curId); };
     $("#mapGo").onclick = () => { hideCard(); renderHub(); show("hub"); };
   }
-  $("#quit").addEventListener("click", () => { Engine.stop(); hideCard(); renderHub(); show("hub"); });
+  $("#quit").addEventListener("click", () => { Engine.stop(); Music.stop(); hideCard(); renderHub(); show("hub"); });
 
   // ---------- Classifica ----------
   let boardTab = "total";
@@ -118,7 +118,19 @@
   // ---------- Avvio ----------
   Engine.init($("#cv"));
   const fontsReady = document.fonts ? document.fonts.load("20px Bungee").catch(() => {}) : Promise.resolve();
-  Promise.all([loadAssets(), fontsReady, window.loadRival ? loadRival() : null]).then(() => {
+  function applyTexts() {
+    $("#titleText").textContent = C.get("title_text");
+    $("#heroTag").textContent = C.get("hero_tag");
+    if (C.get("face_main")) $("#heroImg").src = C.get("face_main");
+    if (C.get("face_grin")) $("#whoImg").src = C.get("face_grin");
+  }
+  window.App = { applyTexts, renderHub, show, reloadContent: async () => { await loadAssets(); await loadRival(); applyTexts(); } };
+  const contentReady = C.load();
+  App.ready = contentReady;
+  contentReady.then(() => {
+    applyTexts();
+    return Promise.all([loadAssets(), fontsReady, loadRival()]);
+  }).then(() => {
     $("#loadMsg").textContent = Player.name ? `Bentornato, ${Player.name}.` : "Scrivi un nome e si parte.";
   });
 }

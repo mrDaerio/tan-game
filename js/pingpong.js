@@ -2,7 +2,7 @@
 {
   const L = 2.74, HW = 0.7625, NET = 0.1525, G = 6, WIN = 7;
   const CAMZ = -1.5, CAMY = 0.85, F = 600, CX = 480, HOR = 150;
-  const PZ = -0.08, BZ = L + 0.08, REACH = 0.25;
+  const PZ = -0.08, BZ = L + 0.08, REACH = 0.3, BOT_REACH = 0.22;
   const proj = (x, y, z) => { const d = Math.max(0.2, z - CAMZ); return [CX + x * F / d, HOR - (y - CAMY) * F / d, F / d]; };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -44,7 +44,7 @@
     const b = S.ball, off = clamp((b.x - S.paddle.x) / REACH, -1, 1);
     const swing = A.input.vx, up = -A.input.vy;
     const smash = up > 900 || Math.abs(swing) > 1500 || (A.input.keys.has(" ") && !serve);
-    let xT = clamp(off * 0.45 + swing * 0.00028 + rnd(-0.12, 0.12), -0.72, 0.72);
+    let xT = clamp(off * 0.6 + swing * 0.00035 + rnd(-0.1, 0.1), -0.74, 0.74);
     let zT = rnd(1.95, 2.5);
     let T = smash ? 0.42 : 0.7;
     let minNet = NET + 0.06;
@@ -60,10 +60,10 @@
 
   function botHit() {
     const b = S.ball, lv = level();
-    const err = Math.max(0.04, 0.16 - lv * 0.02);
-    let xT = clamp(-S.paddle.x * 0.4 + rnd(-0.45, 0.45), -0.58, 0.58);
+    const err = Math.max(0.06, 0.22 - lv * 0.025);
+    let xT = clamp(-S.paddle.x * 0.35 + rnd(-0.38, 0.38), -0.55, 0.55);
     let zT = rnd(0.45, 1.1);
-    const T = Math.max(0.45, 0.85 - lv * 0.07) + rnd(-0.04, 0.06);
+    const T = Math.max(0.5, 0.95 - lv * 0.07) + rnd(-0.04, 0.06);
     let minNet = NET + 0.05;
     if (Math.random() < err) { if (Math.random() < 0.5) minNet = -1; else zT = -rnd(0.1, 0.35); }
     launch(xT, zT, T, minNet);
@@ -112,9 +112,10 @@
 
     // bot: segue la previsione della palla
     let tx = 0;
-    if (b.vz > 0) { const t = (BZ - b.z) / b.vz; tx = b.x + b.vx * t; }
+    if (b.vz > 0 && b.z > 0.7) { const t = (BZ - b.z) / b.vz; tx = b.x + b.vx * t; } // reazione: si muove solo dopo che la palla è partita
+    else if (b.vz > 0) tx = S.bot.x;
     else if (S.state === "serve" && S.server === "B") tx = S.bot.x;
-    const sp = 1.1 + level() * 0.22;
+    const sp = 0.75 + level() * 0.12;
     S.bot.x += clamp(tx - S.bot.x, -sp * dt, sp * dt);
 
     if (S.state === "serve") {
@@ -159,7 +160,7 @@
       }
       // colpo del bot
       if (b.vz > 0 && pz < BZ && b.z >= BZ && S.last === "P" && S.bounces.B >= 1) {
-        if (Math.abs(b.x - S.bot.x) < 0.27 && b.y > -0.05) { b.z = BZ; botHit(); }
+        if (Math.abs(b.x - S.bot.x) < BOT_REACH && b.y > -0.05) { b.z = BZ; botHit(); }
       }
       // palla morta
       if (b.y < -0.7 || b.z < -1.3 || b.z > L + 1.6 || Math.abs(b.x) > 2.6) {

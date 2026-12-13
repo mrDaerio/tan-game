@@ -1,0 +1,101 @@
+// ====== CONTENUTI MODIFICABILI ======
+// Ogni voce qui sotto si può cambiare dal pannello admin del sito (link "Admin" in fondo alla mappa).
+// I valori scritti qui sono gli originali; le modifiche fatte dall'admin stanno su Supabase
+// (tabella "content", file nel bucket "media") e li sostituiscono.
+//
+// Tipi: face = faccia ritagliata a ovale · image = foto · audio = musica (mp3)
+//       text = una riga · list = più righe, ne esce una a caso · outfits = elenco degli outfit
+{
+  const STAGE_DEF = [
+    ["pingpong", "Il circolo", "Ping pong", "Sfida ROBO-PONG 3000. Primo a 7."],
+    ["moda", "La passerella", "Moda", "Sfilata contro il modello rivale."],
+    ["gym", "L'era del bilanciere", "Palestra", "Tre esercizi, tutti maxati."],
+    ["messico", "La famiglia di lei", "Missione Messico", "Conquistare la famiglia. E il piccante."],
+    ["souls", "Il falò", "Tan Souls", "Prepararsi a morire. Molto."],
+    ["softair", "Gran finale", "Softair", "Operazione compleanno."],
+  ];
+
+  const SLOTS = [
+    // ---------- Generale ----------
+    { key: "title_text", group: "Generale", type: "text", label: "Testo della schermata iniziale", where: "Schermata iniziale, sotto il titolo",
+      def: "Sei Tan. Attraversa le fasi della sua vita, una sfida alla volta: ping pong, palestra, passerella e altro. Ogni minigioco vale punti, e i punti finiscono in classifica." },
+    { key: "hero_tag", group: "Generale", type: "text", label: "Scritta sotto la faccia", where: "Schermata iniziale, etichetta nera sotto la faccia", def: "Buon compleanno!" },
+    { key: "memes_generic", group: "Generale", type: "list", label: "Frasi generiche", where: "Inizio e fine dei minigiochi che non hanno frasi proprie",
+      def: ["Tan ha caricato il gioco. Ora caricherà la panca.", "Livello di eleganza: illegale.", "Achievement sbloccato: compleanno.", "Questo gioco è stato testato su un solo utente: Tan."] },
+
+    // ---------- Facce di Tan ----------
+    { key: "face_main", group: "Facce di Tan", type: "face", label: "Faccia normale", where: "Schermata iniziale; ping pong (in basso a sinistra); palestra; sfilata e posa finale", def: "assets/face_main.png" },
+    { key: "face_grin", group: "Facce di Tan", type: "face", label: "Faccia felice", where: "Mappa accanto al nome; ping pong quando fai punto; palestra dopo una ripetizione buona; posa riuscita", def: "assets/face_grin.png" },
+    { key: "face_cry", group: "Facce di Tan", type: "face", label: "Faccia disperata", where: "Ping pong quando perdi un punto; palestra quando sbagli", def: "assets/face_cry.png" },
+
+    // ---------- Ping pong ----------
+    { key: "music_pingpong", group: "Ping pong", type: "audio", label: "Musica", where: "Suona per tutta la partita (vuoto = nessuna musica)", def: "" },
+    { key: "memes_pingpong", group: "Ping pong", type: "list", label: "Frasi durante gli smash e a fine vittoria", where: "Scritte che compaiono a ogni smash; schermata finale se vinci", def: ["SMASH!", "Effetto tagliato. Come i capelli, mai.", "Il bot sta piangendo in binario.", "Rovescio da manuale. Quale manuale non si sa."] },
+    { key: "memes_pingpongLose", group: "Ping pong", type: "list", label: "Frasi di sconfitta", where: "Schermata finale se perdi", def: ["Il bot dice: git gud.", "Sconfitta temporanea. Il ricciolo resta."] },
+
+    // ---------- Moda ----------
+    { key: "music_moda", group: "Moda", type: "audio", label: "Musica della sfilata", where: "Suona per tutto il minigioco della moda (vuoto = nessuna musica)", def: "" },
+    { key: "rival_name", group: "Moda", type: "text", label: "Nome del rivale", where: "Sfilata: \"Tocca a…\", voti della giuria, risultato finale", def: "Il Modello" },
+    { key: "rival_face", group: "Moda", type: "face", label: "Faccia del rivale", where: "Sfilata, quando sfila il rivale (vuoto = caricatura disegnata)", def: "" },
+    { key: "outfits", group: "Moda", type: "outfits", label: "Outfit", where: "Ogni round mostra 3 outfit a caso, almeno uno adatto al tema. Voto per tema da 0 a 3. I colori sono quelli del corpo disegnato mentre sfila.",
+      def: [
+        { img: "assets/fit_shirt.jpg", name: "Camicia bianca", t: { Gala: 3, Aperitivo: 2 }, shirt: "#f4f4f4", pants: "#1d1a16" },
+        { img: "assets/fit_rock.jpg", name: "Leopardato", t: { Rock: 3, Street: 1 }, shirt: "#1b1b1b", pants: "#b08a4a" },
+        { img: "assets/fit_sweater.jpg", name: "Maglione petrolio", t: { Aperitivo: 3, Gala: 1 }, shirt: "#2aa0a8", pants: "#9a9a9a" },
+        { img: "assets/fit_denim.jpg", name: "Total denim", t: { Street: 2, Aperitivo: 2, Rock: 1 }, shirt: "#3d5f8f", pants: "#2b2b2b" },
+        { img: "assets/fit_beach.jpg", name: "Costume fluo", t: { Spiaggia: 3 }, shirt: "#e3a982", pants: "#19e07a" },
+        { img: "assets/fit_bucket.jpg", name: "Pescatore chic", t: { Spiaggia: 2, Street: 1 }, shirt: "#9fb5d9", pants: "#b8d0e6" },
+        { img: "assets/fit_street.jpg", name: "Pelle nera", t: { Street: 3, Rock: 2 }, shirt: "#151515", pants: "#151515" },
+        { img: "assets/fit_statue.jpg", name: "Turista a Budapest", t: { Spiaggia: 1, Aperitivo: 1, Street: 1 }, shirt: "#f5f5f5", pants: "#c98a78" },
+      ] },
+    { key: "poses", group: "Moda", type: "list", label: "Nomi delle pose", where: "Posa finale di ogni round (\"Posa finale: …\")", def: ["Sguardo d'acciaio", "Il broncio", "Ricciolo al vento", "Occhiali calati", "Mano sul mento", "Profilo migliore"] },
+    { key: "moda_perfect", group: "Moda", type: "list", label: "Commenti: outfit perfetto", where: "Sotto il titolo all'inizio della sfilata, se l'outfit è perfetto per il tema", def: ["La giuria piange.", "Questo outfit ha un ufficio stampa.", "Milano chiama, Tan risponde."] },
+    { key: "moda_ok", group: "Moda", type: "list", label: "Commenti: outfit così così", where: "Inizio sfilata, outfit adatto solo in parte", def: ["Coraggioso. Forse troppo.", "Abbinamento discutibile, ma lo vende."] },
+    { key: "moda_bad", group: "Moda", type: "list", label: "Commenti: outfit fuori tema", where: "Inizio sfilata, outfit sbagliato per il tema", def: ["Al Gala in costume? Iconico, ma no.", "La giuria chiede spiegazioni scritte."] },
+    { key: "memes_moda", group: "Moda", type: "list", label: "Frasi di inizio e fine", where: "Schermata delle istruzioni e schermata finale della moda", def: ["Tan non si veste. Tan si presenta.", "La giuria ha chiesto il nome del suo sarto. Segreto industriale.", "Ricciolo perfetto: 40 minuti di specchio.", "Più bello di così si muore. Il rivale ci sta provando."] },
+
+    // ---------- Palestra ----------
+    { key: "music_gym", group: "Palestra", type: "audio", label: "Musica", where: "Suona per tutti e tre gli esercizi (vuoto = nessuna musica)", def: "" },
+    { key: "photo_gym", group: "Palestra", type: "image", label: "Poster a sinistra", where: "Muro della palestra, poster di sinistra", def: "assets/photo_gym.jpg" },
+    { key: "poster_left", group: "Palestra", type: "text", label: "Scritta del poster a sinistra", where: "Sotto il poster di sinistra", def: "MR. OLYMPIA" },
+    { key: "photo_gym2", group: "Palestra", type: "image", label: "Poster a destra", where: "Muro della palestra, poster di destra", def: "assets/photo_gym2.jpg" },
+    { key: "poster_right", group: "Palestra", type: "text", label: "Scritta del poster a destra", where: "Sotto il poster di destra", def: "NO PAIN NO TAN" },
+    { key: "memes_gym", group: "Palestra", type: "list", label: "Frasi", where: "In basso durante gli esercizi (ogni tanto), istruzioni e schermata finale", def: ["Hai già detto 'palestra' 4 volte in questa frase.", "Il giorno delle gambe è oggi. Anche domani.", "Proteine nel caffè, caffè nelle proteine.", "Il bilanciere ha chiesto pietà.", "Non è sudore, è il grasso che piange."] },
+
+    // ---------- Mappa ----------
+    ...STAGE_DEF.flatMap(([id, era, title, text]) => [
+      { key: `stage_${id}_title`, group: "Mappa", type: "text", label: `${title}: titolo`, where: "Mappa delle fasi, titolo della carta; anche in alto durante il gioco", def: title },
+      { key: `stage_${id}_era`, group: "Mappa", type: "text", label: `${title}: fase della vita`, where: "Mappa, scritta piccola rossa sopra il titolo", def: era },
+      { key: `stage_${id}_text`, group: "Mappa", type: "text", label: `${title}: descrizione`, where: "Mappa, testo della carta", def: text },
+    ]),
+  ];
+
+  const THEMES = ["Gala", "Rock", "Aperitivo", "Spiaggia", "Street"]; // temi della sfilata
+  const over = {}; // valori modificati dall'admin, caricati da Supabase
+  const C = {
+    SLOTS, THEMES, STAGE_IDS: STAGE_DEF.map((s) => s[0]),
+    slot: (k) => SLOTS.find((s) => s.key === k),
+    get(k) { if (k in over) return over[k]; const s = C.slot(k); return s ? s.def : undefined; },
+    isCustom: (k) => k in over,
+    _set(k, v) { if (v === undefined) delete over[k]; else over[k] = v; },
+    // carica le modifiche (se la classifica Supabase è configurata)
+    async load() {
+      const lb = window.CONFIG && CONFIG.leaderboard;
+      if (!lb || lb.type !== "supabase" || !lb.supabaseUrl) return;
+      try {
+        const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 6000);
+        const r = await fetch(lb.supabaseUrl.replace(/\/$/, "") + "/rest/v1/content?select=key,value", { headers: { apikey: lb.supabaseAnonKey }, signal: ctl.signal });
+        clearTimeout(tm);
+        if (!r.ok) throw new Error("content " + r.status);
+        for (const row of await r.json()) if (C.slot(row.key)) over[row.key] = row.value;
+      } catch (e) { console.warn("contenuti personalizzati non caricati, uso gli originali", e); }
+    },
+  };
+  window.C = C;
+  window.meme = (list) => {
+    const a = C.get("memes_" + list);
+    const pool = Array.isArray(a) && a.length ? a : C.get("memes_generic");
+    return pool.length ? pool[Math.floor(Math.random() * pool.length)] : "";
+  };
+  window.pickText = (key) => { const a = C.get(key) || []; return a.length ? a[Math.floor(Math.random() * a.length)] : ""; };
+}

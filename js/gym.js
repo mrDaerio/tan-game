@@ -113,8 +113,8 @@
       D.text(ctx, label, 0, 98, { size: 15, color: "#1d1a16" });
       ctx.restore();
     };
-    poster(A.images.photo_gym, 140, 170, -0.06, "MR. OLYMPIA");
-    poster(A.images.photo_gym2, 820, 175, 0.05, "NO PAIN NO TAN");
+    poster(A.images.photo_gym, 140, 170, -0.06, C.get("poster_left"));
+    poster(A.images.photo_gym2, 820, 175, 0.05, C.get("poster_right"));
     // pavimento
     ctx.fillStyle = "#2b2622"; ctx.fillRect(0, 400, 960, 140);
     ctx.fillStyle = "#3a332d"; for (let i = 0; i < 960; i += 80) ctx.fillRect(i, 400, 40, 140);

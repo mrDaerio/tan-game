@@ -1,6 +1,7 @@
 // ====== CORE: asset, input, audio, personaggio, classifica, motore ======
 (() => {
   const W = 960, H = 540;
+  const NativeAudio = window.Audio; // il costruttore del browser: più sotto window.Audio diventa il nostro sintetizzatore
 
   // ---------- Asset ----------
   const images = {};
@@ -12,17 +13,30 @@
       im.src = src;
     });
   }
+  // Carica le immagini del catalogo contenuti (js/content.js): facce, foto, outfit
   async function loadAssets() {
-    const f = window.CONFIG.faces;
-    const custom = Store.get("customFaces", {});
-    await Promise.all([
-      ...Object.entries(f).map(([k, v]) => loadImage("face_" + k, v)),
-      ...Object.entries(custom).map(([k, v]) => loadImage(k, v)),
-      loadImage("photo_gym", "assets/photo_gym.jpg"),
-      loadImage("photo_gym2", "assets/photo_gym2.jpg"),
-      ...["fit_shirt", "fit_rock", "fit_sweater", "fit_denim", "fit_beach", "fit_bucket", "fit_street", "fit_statue"].map((k) => loadImage(k, "assets/" + k + ".jpg")),
-    ]);
+    const jobs = [];
+    for (const s of C.SLOTS) {
+      if ((s.type === "face" || s.type === "image") && s.key !== "rival_face") {
+        const v = C.get(s.key); if (v) jobs.push(loadImage(s.key, v));
+      }
+    }
+    (C.get("outfits") || []).forEach((o, i) => { if (o.img) jobs.push(loadImage("outfit_" + i, o.img)); });
+    await Promise.all(jobs);
   }
+
+  // ---------- Musica (file caricati dall'admin) ----------
+  const Music = {
+    el: null, key: null,
+    play(key) {
+      const src = C.get(key);
+      if (this.key === key && this.el) return;
+      this.stop(); if (!src || Audio.muted) return;
+      this.key = key; this.el = new NativeAudio(src); this.el.loop = true; this.el.volume = 0.55;
+      this.el.play().catch(() => {});
+    },
+    stop() { if (this.el) { this.el.pause(); this.el = null; } this.key = null; },
+  };
 
   // ---------- Storage sicuro ----------
   const Store = {
@@ -242,5 +256,5 @@
   };
 
   window.GAMES = window.GAMES || {};
-  Object.assign(window, { Engine, Input, Audio, Board, Player, Store, Draw, drawChar, loadAssets, images, Popups });
+  Object.assign(window, { Engine, Input, Audio, Music, Board, Player, Store, Draw, drawChar, loadAssets, images, Popups });
 })();

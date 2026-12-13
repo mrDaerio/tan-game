@@ -5,27 +5,12 @@
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   const shuffle = (a) => a.map((v) => [Math.random(), v]).sort((p, q) => p[0] - q[0]).map((p) => p[1]);
 
-  // Outfit presi dalle foto di Tan: punteggio per tema (0-3) e colori del corpo disegnato
-  const OUTFITS = [
-    { id: "fit_shirt", name: "Camicia bianca", t: { Gala: 3, Aperitivo: 2 }, shirt: "#f4f4f4", pants: "#1d1a16" },
-    { id: "fit_rock", name: "Leopardato", t: { Rock: 3, Street: 1 }, shirt: "#1b1b1b", pants: "#b08a4a" },
-    { id: "fit_sweater", name: "Maglione petrolio", t: { Aperitivo: 3, Gala: 1 }, shirt: "#2aa0a8", pants: "#9a9a9a" },
-    { id: "fit_denim", name: "Total denim", t: { Street: 2, Aperitivo: 2, Rock: 1 }, shirt: "#3d5f8f", pants: "#2b2b2b" },
-    { id: "fit_beach", name: "Costume fluo", t: { Spiaggia: 3 }, shirt: "#e3a982", pants: "#19e07a" },
-    { id: "fit_bucket", name: "Pescatore chic", t: { Spiaggia: 2, Street: 1 }, shirt: "#9fb5d9", pants: "#b8d0e6" },
-    { id: "fit_street", name: "Pelle nera", t: { Street: 3, Rock: 2 }, shirt: "#151515", pants: "#151515" },
-    { id: "fit_statue", name: "Turista a Budapest", t: { Spiaggia: 1, Aperitivo: 1, Street: 1 }, shirt: "#f5f5f5", pants: "#c98a78" },
-  ];
-  const THEMES = ["Gala", "Rock", "Aperitivo", "Spiaggia", "Street"];
-  const POSES = ["Sguardo d'acciaio", "Il broncio", "Ricciolo al vento", "Occhiali calati", "Mano sul mento", "Profilo migliore"];
+  // Outfit: dal catalogo contenuti (modificabili dal pannello admin). L'immagine è images["outfit_<n>"].
+  const outfits = () => (C.get("outfits") || []).map((o, i) => ({ ...o, t: o.t || {}, id: "outfit_" + i }));
+  const THEMES = C.THEMES;
   const KEYS = ["ArrowLeft", "ArrowUp", "ArrowRight"];
   const GLYPH = ["◀", "▲", "▶"];
   const LANE_X = [700, 790, 880], HIT_Y = 452, ROUNDS = 3;
-  const COMMENTS = {
-    perfect: ["La giuria piange.", "Questo outfit ha un ufficio stampa.", "Milano chiama, Tan risponde."],
-    ok: ["Coraggioso. Forse troppo.", "Abbinamento discutibile, ma lo vende."],
-    bad: ["Al Gala in costume? Iconico, ma no.", "La giuria chiede spiegazioni scritte."],
-  };
 
   let A, S;
 
@@ -35,13 +20,14 @@
       cards: [], fit: null, notes: [], judge: null, rivalTotal: 0, myTotal: 0, flash: [], log: [], hits: 0, notesTot: 0 };
     startRound();
   }
-  const rivalName = () => ((window.CONFIG && CONFIG.rival && CONFIG.rival.name) || "Il Modello");
+  const rivalName = () => C.get("rival_name") || "Il Modello";
 
   function startRound() {
     const th = S.themes[S.round];
-    const best = shuffle(OUTFITS.filter((o) => (o.t[th] || 0) >= 2));
-    const rest = shuffle(OUTFITS.filter((o) => o !== best[0]));
-    S.cards = shuffle([best[0], rest[0], rest[1]]);
+    const all = outfits();
+    const best = shuffle(all.filter((o) => (o.t[th] || 0) >= 2));
+    const rest = shuffle(all.filter((o) => o !== best[0]));
+    S.cards = shuffle([best[0], rest[0], rest[1]].filter(Boolean));
     S.phase = "pick"; S.t = 0; S.roundPts = 0; S.fit = null;
   }
 
@@ -51,7 +37,7 @@
     const pts = v * 100; S.roundPts += pts;
     const c = v >= 3 ? "perfect" : v >= 1 ? "ok" : "bad";
     S.pop.add(v >= 3 ? "Outfit perfetto!" : v >= 1 ? "Ci può stare" : "Fuori tema!", 480, 300, { size: 34, color: v >= 1 ? "#ffcf3f" : "#ff5a36" });
-    S.comment = pick(COMMENTS[c]);
+    S.comment = pickText("moda_" + c);
     A.sfx(v >= 2 ? "good" : "bad");
     // note della sfilata: ritmo che accelera di round in round
     const n = 12 + S.round * 3, gap = 0.62 - S.round * 0.07;
@@ -77,8 +63,8 @@
     const I = A.input;
 
     if (S.phase === "pick") {
-      for (let i = 0; i < 3; i++) if (I.keysPressed.has(String(i + 1))) return choose(i);
-      if (I.pressed) for (let i = 0; i < 3; i++) { const x = 170 + i * 310; if (Math.abs(I.x - x) < 130 && I.y > 110 && I.y < 470) return choose(i); }
+      for (let i = 0; i < S.cards.length; i++) if (I.keysPressed.has(String(i + 1))) return choose(i);
+      if (I.pressed) for (let i = 0; i < S.cards.length; i++) { const x = 170 + i * 310; if (Math.abs(I.x - x) < 130 && I.y > 110 && I.y < 470) return choose(i); }
       return;
     }
     if (S.phase === "walk") {
@@ -96,7 +82,7 @@
       for (const nt of S.notes) if (!nt.done && (S.t - nt.at) * SPEED > 60) { nt.done = true; nt.miss = true; S.pop.add("Inciampo", LANE_X[nt.lane], HIT_Y - 50, { size: 18, color: "#ff5a36", life: 0.6 }); }
       const last = S.notes[S.notes.length - 1].at;
       if (S.t > last + 0.8) {
-        S.phase = "pose"; S.t = 0; S.poseName = pick(POSES);
+        S.phase = "pose"; S.t = 0; S.poseName = pickText("poses") || "Posa!";
         S.seq = Array.from({ length: 4 + S.round }, () => Math.floor(Math.random() * 3)); S.seqI = 0; S.poseLimit = 3.2;
       }
       return;
@@ -207,7 +193,7 @@
     D.rrect(ctx, 30, 190, 170, 200, 10); ctx.fillStyle = "#fff"; ctx.fill();
     photo(ctx, A.images[S.fit.id], 38, 198, 154, 160);
     D.text(ctx, S.fit.name, 115, 374, { size: 13 });
-    drawChar(ctx, { x: 480 + Math.sin(S.t * 3.5) * 10, y, h, face: "face_main", shirt: S.fit.shirt, pants: S.fit.pants, armL: 0.2 + sway, armR: 0.2 - sway, legSpread: 10 + Math.abs(Math.sin(S.t * 7)) * 10, tank: S.fit.id === "fit_beach" });
+    drawChar(ctx, { x: 480 + Math.sin(S.t * 3.5) * 10, y, h, face: "face_main", shirt: S.fit.shirt, pants: S.fit.pants, armL: 0.2 + sway, armR: 0.2 - sway, legSpread: 10 + Math.abs(Math.sin(S.t * 7)) * 10, tank: false });
     // corsie
     for (let i = 0; i < 3; i++) {
       const x = LANE_X[i];

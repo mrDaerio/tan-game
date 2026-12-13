@@ -1,41 +1,79 @@
 # Tan: the game
 
-Browser game statico (HTML + JS, nessuna build). Apri `index.html` tramite un server locale:
+Browser game statico (HTML + JS, nessuna build). Online: https://mrdaerio.github.io/tan-game/
+
+In locale:
 
 ```bash
 python3 -m http.server 8765 --directory tan-rpg
 ```
 
-## Struttura
-- `index.html`: schermate (titolo, mappa, gioco, classifica) e stile
-- `js/config.js`: classifica e facce usate
-- `js/memes.js`: **le frasi meme**: aggiungine quante vuoi
-- `js/core.js`: motore, input, audio, personaggio (testa-foto + corpo disegnato), classifica
-- `js/app.js`: mappa delle fasi, risultati, classifica
-- `js/pingpong.js`, `js/gym.js`, `js/fashion.js`: minigiochi.
-- `js/rival.js`: il modello rivale della sfilata (caricatura disegnata, o una foto: vedi `rival` in `js/config.js`) Un nuovo minigioco si registra come `GAMES.<id>` con `howto`, `init`, `update`, `draw`
-- `assets/`: facce ritagliate e foto
+## Cambiare foto, musiche e frasi: pannello admin
+Sul sito, in fondo alla mappa c'è il link **Admin** (oppure aggiungi `#admin` all'indirizzo).
+Ogni voce dice **dove si vede** nel gioco. Si può:
+- caricare una foto (le facce si ritagliano a ovale direttamente nel pannello);
+- caricare un mp3 come musica di un minigioco;
+- cambiare testi e liste di frasi (una per riga: ne esce una a caso, aggiungi righe per averne di più);
+- aggiungere, togliere e modificare gli outfit della sfilata;
+- cancellare punteggi di prova dalla classifica.
 
-## Aggiornare
+L'elenco completo delle voci, con i valori originali, è in `js/content.js`.
+Le modifiche stanno su Supabase (tabella `content`, file nel bucket `media`) e valgono per chiunque apra il sito.
+"Ripristina l'originale" torna al valore di `js/content.js`.
+
+### Utente admin (da creare una volta, a mano)
+Supabase → progetto `tan-game` → Authentication → Users → Add user → Create new user:
+- email: `dario@example.com` (è solo un identificativo: non riceve mail)
+- password: quella che vuoi usare per entrare
+- spunta "Auto Confirm User"
+
+Nel pannello si entra con nome utente `dario` e quella password. La corrispondenza nome → email è in `js/config.js` (`admins`).
+Le regole su Supabase permettono di scrivere solo a quell'email.
+
+## Struttura
+- `index.html`: schermate (titolo, mappa, gioco, classifica, admin) e stile
+- `js/config.js`: Supabase e utenti admin
+- `js/content.js`: catalogo dei contenuti modificabili (foto, musiche, frasi, outfit) con i valori originali
+- `js/core.js`: motore, input, audio, musica, personaggio (testa-foto + corpo disegnato), classifica
+- `js/app.js`: mappa delle fasi, risultati, classifica
+- `js/admin.js`: pannello admin
+- `js/pingpong.js`, `js/gym.js`, `js/fashion.js`: minigiochi. Un nuovo minigioco si registra come `GAMES.<id>` con `howto`, `init`, `update`, `draw`
+- `js/rival.js`: il modello rivale della sfilata (caricatura disegnata, o la faccia caricata dall'admin)
+- `assets/`: foto originali
+
+## Aggiornare il codice
 Dopo una modifica ai file js, alza il numero `?v=` degli script in `index.html`, così i browser non usano la versione vecchia.
 
-## Classifica condivisa (Supabase, gratuito)
-1. Crea un progetto su supabase.com.
-2. SQL editor, esegui:
+## Supabase (progetto `tan-game`)
+Tabelle create dall'SQL editor:
 
 ```sql
-create table scores (
+-- punteggi
+create table public.scores (
   id bigint generated always as identity primary key,
   game text not null check (game in ('pingpong','gym','moda','messico','souls','softair')),
   name text not null check (char_length(name) between 1 and 20),
   score int not null check (score between 0 and 20000),
-  created_at timestamptz default now()
+  created_at timestamptz not null default now()
 );
-alter table scores enable row level security;
-create policy "leggono tutti" on scores for select using (true);
-create policy "inseriscono tutti" on scores for insert with check (true);
+alter table public.scores enable row level security;
+create policy "leggono tutti" on public.scores for select to anon, authenticated using (true);
+create policy "inseriscono tutti" on public.scores for insert to anon, authenticated with check (true);
+create policy "scores: cancella solo admin" on public.scores for delete to authenticated
+  using ((auth.jwt() ->> 'email') = 'dario@example.com');
+
+-- contenuti modificabili
+create table public.content (key text primary key, value jsonb not null, updated_at timestamptz not null default now());
+alter table public.content enable row level security;
+create policy "content: leggono tutti" on public.content for select to anon, authenticated using (true);
+create policy "content: scrive solo admin" on public.content for all to authenticated
+  using ((auth.jwt() ->> 'email') = 'dario@example.com') with check ((auth.jwt() ->> 'email') = 'dario@example.com');
+
+-- file: bucket pubblico "media" (20 MB per file), upload solo admin
+insert into storage.buckets (id, name, public, file_size_limit) values ('media', 'media', true, 20971520);
+create policy "media: carica solo admin" on storage.objects for insert to authenticated
+  with check (bucket_id = 'media' and (auth.jwt() ->> 'email') = 'dario@example.com');
 ```
 
-3. Settings → API Keys: copia Project URL e la chiave publishable in `js/config.js`, con `type: "supabase"`. (Già fatto: progetto `tan-game`.)
-
-Nessuno può modificare o cancellare punteggi esistenti; chiunque può inserirne (è un gioco tra amici).
+Nessuno tranne l'admin può modificare contenuti o cancellare punteggi; chiunque può aggiungere punteggi (è un gioco tra amici).
+I progetti Supabase gratuiti vanno in pausa dopo circa una settimana senza visite: si riattivano dalla dashboard.
