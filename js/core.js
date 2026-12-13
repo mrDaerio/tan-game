@@ -1,7 +1,8 @@
 // ====== CORE: asset, input, audio, personaggio, classifica, motore ======
 (() => {
   const W = 960, H = 540;
-  const NativeAudio = window.Audio; // il costruttore del browser: più sotto window.Audio diventa il nostro sintetizzatore
+  const NativeAudio = window.Audio;
+  window.IS_TOUCH = matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0; // il costruttore del browser: più sotto window.Audio diventa il nostro sintetizzatore
 
   // ---------- Asset ----------
   const images = {};

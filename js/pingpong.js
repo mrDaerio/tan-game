@@ -25,7 +25,7 @@
   function prepServe() {
     S.state = "serve"; S.t = 0; S.rally = 0; S.bounces = { P: 0, B: 0 }; S.last = null;
     const b = S.ball; b.vx = b.vy = b.vz = 0;
-    if (S.server === "P") { b.x = S.paddle.x; b.y = 0.3; b.z = PZ; S.msg = "Clicca o premi spazio per servire"; }
+    if (S.server === "P") { b.x = S.paddle.x; b.y = 0.3; b.z = PZ; S.msg = "Tocca lo schermo per servire"; }
     else { b.x = S.bot.x; b.y = 0.3; b.z = BZ; S.msg = ""; }
   }
 
@@ -235,7 +235,7 @@
     const D = A.Draw;
     D.rrect(ctx, 18, 86, 250, 84, 14); ctx.fillStyle = "#1d1a16"; ctx.fill();
     D.text(ctx, `TAN ${S.ps} - ${S.bs} ROBO`, 143, 114, { size: 24, color: "#ffcf3f" });
-    D.text(ctx, `Livello bot ${level()}  ·  Scambio ${S.rally}`, 143, 148, { size: 15, color: "#fff", font: "Rubik" });
+    D.text(ctx, `Livello bot ${level()}  ·  Scambio ${S.rally}`, 143, 148, { size: 18, color: "#fff", font: "Rubik" });
     // Tan in basso a sinistra
     const img = A.images[S.face]; const bob = Math.sin(S.t * 5) * 3;
     if (img) ctx.drawImage(img, 18, 372 + bob, 130, 154);
@@ -256,9 +256,9 @@
 
   GAMES.pingpong = {
     howto: [
-      "Muovi il mouse o il dito: la racchetta segue.",
-      "La palla si rimanda da sola se la racchetta è sotto di lei: colpisci col bordo per angolare.",
-      "Scatta verso l'alto (o tieni premuto spazio) mentre colpisci: SMASH, più veloce ma più rischioso.",
+      "Trascina il dito a destra e sinistra: la racchetta segue. Tocca per servire.",
+      "Se la racchetta è sotto la palla, la rimandi da solo. Col bordo la angoli.",
+      "Scatta il dito verso l'alto mentre colpisci: SMASH, più veloce ma più rischioso.",
       "Al meglio dei 5: chi arriva per primo a 3 vince. Il bot migliora ogni 2 punti.",
     ],
     memeList: "pingpong",

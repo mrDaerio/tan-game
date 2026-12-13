@@ -60,8 +60,7 @@
   function openGame(id) {
     curId = id;
     const g = GAMES[id], st = STAGES.find((s) => s.id === id);
-    $("#playTitle").textContent = st.title;
-    show("play");
+    show("play"); goFull();
     Engine.stop();
     // schermata di attesa disegnata dal gioco (se ha un'anteprima)
     const ctx = Engine.ctx; ctx.fillStyle = "#1d1a16"; ctx.fillRect(0, 0, Engine.W, Engine.H);
@@ -71,7 +70,7 @@
       <p class="meme">${esc(meme(g.memeList || "generic"))}</p>
       <div class="row"><button class="btn" id="go">Via!</button></div>`);
     $("#go").focus();
-    $("#go").onclick = () => { hideCard(); Audio.unlock(); Music.play("music_" + id); Engine.start(g, onEnd); };
+    $("#go").onclick = () => { goFull(); hideCard(); Audio.unlock(); Music.play("music_" + id); Engine.start(g, onEnd); syncPause(); };
   }
 
   async function onEnd(g, score, summary) {
@@ -88,10 +87,29 @@
       <div class="row"><button class="btn" id="again">Riprova</button><button class="btn blue" id="lbGo">Classifica</button><button class="btn alt" id="mapGo">Mappa</button></div>`);
     $("#again").focus();
     $("#again").onclick = () => openGame(curId);
-    $("#lbGo").onclick = () => { hideCard(); openBoard(curId); };
-    $("#mapGo").onclick = () => { hideCard(); renderHub(); show("hub"); };
+    $("#lbGo").onclick = () => { hideCard(); exitFull(); openBoard(curId); };
+    $("#mapGo").onclick = () => { hideCard(); exitFull(); renderHub(); show("hub"); };
   }
-  $("#quit").addEventListener("click", () => { Engine.stop(); Music.stop(); hideCard(); renderHub(); show("hub"); });
+  const quit = () => { Engine.stop(); Music.stop(); hideCard(); exitFull(); renderHub(); show("hub"); };
+  $("#quit").addEventListener("click", quit);
+  $("#quitRot").addEventListener("click", quit);
+
+  // Telefono: schermo intero e orizzontale dove il browser lo permette (Android);
+  // altrove (iPhone) compare l'invito a ruotare e il gioco resta in pausa finché è in verticale.
+  const touch = window.IS_TOUCH;
+  function goFull() {
+    const el = document.documentElement;
+    if (!touch || document.fullscreenElement || !el.requestFullscreen) return;
+    el.requestFullscreen({ navigationUI: "hide" }).then(() => screen.orientation?.lock?.("landscape")).catch(() => {});
+  }
+  function exitFull() {
+    try { screen.orientation?.unlock?.(); } catch {}
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  }
+  const portrait = matchMedia("(orientation: portrait)");
+  function syncPause() { Engine.paused = portrait.matches && $("#play").classList.contains("on"); }
+  portrait.addEventListener?.("change", syncPause);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) Engine.paused = true; else syncPause(); });
 
   // ---------- Classifica ----------
   let boardTab = "total";

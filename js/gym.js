@@ -4,9 +4,9 @@
   const rnd = (a, b) => a + Math.random() * (b - a);
   const ROUND = 13;
   const EX = [
-    { id: "curl", name: "Curl", how: "Clicca quando il cursore è nella zona verde" },
-    { id: "press", name: "Lento avanti", how: "Martella: clicca o premi tasti a raffica" },
-    { id: "squat", name: "Squat", how: "Tieni premuto per scendere, lascia nella zona" },
+    { id: "curl", name: "Curl", how: "Tocca quando il cursore è nel verde" },
+    { id: "press", name: "Lento avanti", how: "Martella lo schermo a raffica" },
+    { id: "squat", name: "Squat", how: "Tieni premuto per scendere, lascia nel verde" },
   ];
   const WEIGHTS = [40, 60, 80, 100, 140, 200, 300, 500, 800, 1200, 2000, 5000, 9001];
 
@@ -149,9 +149,9 @@
     D.rrect(ctx, 20, 18, 250, 56, 14); ctx.fillStyle = "#1d1a16"; ctx.fill();
     D.text(ctx, "PUNTI " + S.score, 145, 47, { size: 24, color: "#ffcf3f" });
     if (!ex) return;
-    D.rrect(ctx, 690, 18, 250, 56, 14); ctx.fillStyle = "#1d1a16"; ctx.fill();
-    D.text(ctx, ex.name + "  " + Math.max(0, Math.ceil(ROUND - (S.phase === "go" ? S.t : 0))) + "s", 815, 47, { size: 22, color: "#fff" });
-    D.text(ctx, `Volte che ha detto "palestra": ${S.gymSaid}`, 480, 520, { size: 16, color: "#ffcf3f", font: "Rubik" });
+    D.rrect(ctx, 610, 18, 250, 56, 14); ctx.fillStyle = "#1d1a16"; ctx.fill();
+    D.text(ctx, ex.name + "  " + Math.max(0, Math.ceil(ROUND - (S.phase === "go" ? S.t : 0))) + "s", 735, 47, { size: 22, color: "#fff" });
+    D.text(ctx, `Volte che ha detto "palestra": ${S.gymSaid}`, 480, 520, { size: 19, color: "#ffcf3f", font: "Rubik" });
 
     if (ex.id === "curl") {
       const x0 = 180, w = 600, y = 446;
@@ -192,9 +192,9 @@
   GAMES.gym = {
     howto: [
       "Tre esercizi da 13 secondi, uno dopo l'altro. Il corpo cresce con i punti.",
-      "Curl: clicca quando il cursore è nella zona verde. Il verde scuro vale doppio, la combo moltiplica.",
-      "Lento avanti: martella clic, tocchi o tasti. Ogni ripetizione aggiunge peso.",
-      "Squat: tieni premuto per scendere e lascia nella zona verde. Il rosso ti schiaccia.",
+      "Curl: tocca quando il cursore è nel verde. Il verde scuro vale doppio, la combo moltiplica.",
+      "Lento avanti: martella lo schermo il più veloce possibile.",
+      "Squat: tieni il dito giù per scendere, lascia nel verde. Il rosso ti schiaccia.",
     ],
     memeList: "gym",
     init(api) { A = api; reset(); },

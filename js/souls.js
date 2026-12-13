@@ -2,8 +2,8 @@
 {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const rnd = (a, b) => a + Math.random() * (b - a);
-  const GROUND = 452, LEFT = 60, RIGHT = 900, BOSS_HP = 320;
-  const ERRORS = ["NullPointerException", "Segmentation fault", "undefined is not a function", "404", "Stack overflow", "Out of memory", "CORS error"];
+  const GROUND = 405, LEFT = 60, RIGHT = 900, BOSS_HP = 320;
+  const ERRORS = ["404", "500", "NaN", "null", "CORS", "segfault", "OOM", "undefined", "timeout"];
 
   // pulsanti a schermo (telefono); sul computer si usa la tastiera
   const BTN = {
@@ -17,7 +17,7 @@
       t: 0, phase: "intro", pop: new A.Popups(), embers: [], shake: 0, end: null, endT: 0,
       P: { x: 220, vx: 0, face: 1, hp: 100, st: 100, stDelay: 0, state: "idle", t: 0, inv: 0, flasks: 3, hit: false },
       B: { x: 700, y: 0, face: -1, hp: BOSS_HP, state: "idle", t: 0, dur: 1.6, atk: null, last: [], flash: 0, p2: false, tx: 0, moved: 0, shots: [] },
-      dmg: 0, hitsTaken: 0, touch: false,
+      dmg: 0, hitsTaken: 0, touch: window.IS_TOUCH,
     };
   }
 
@@ -29,7 +29,6 @@
   const tapped = (b) => A.input.tapped(b[0], b[1], b[2], b[3]);
   function controls() {
     const I = A.input;
-    if (I.taps.length && I.pointers.size) S.touch = S.touch || matchMedia("(pointer: coarse)").matches;
     const anyBtn = (p) => Object.values(BTN).some((b) => inBtn(b, p));
     return {
       left: key("ArrowLeft", "a", "A") || held(BTN.left),
@@ -118,7 +117,7 @@
     } else if (B.state === "wind") {
       if (B.atk === "slam") { B.y = -Math.min(1, B.t / B.dur) * 230; B.x += (B.tx - B.x) * Math.min(1, dt * 4); }
       if (B.t > B.dur) {
-        bossState("act", { swipe: 0.25, charge: 1.4, slam: 0.22, spit: B.p2 ? 1.0 : 0.6 }[B.atk]);
+        bossState("act", { swipe: 0.25, charge: 1.4, slam: 0.22, spit: B.p2 ? 1.2 : 0.8 }[B.atk]);
         B.moved = 0; B.fired = 0;
         if (B.atk === "charge") A.sfx("grunt");
       }
@@ -245,7 +244,7 @@
     for (const s of B.shots) {
       ctx.fillStyle = "#ff3b2f"; ctx.shadowColor = "#ff3b2f"; ctx.shadowBlur = 14;
       ctx.beginPath(); ctx.ellipse(s.x, s.y, 16, 9, 0, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
-      A.Draw.text(ctx, s.text, s.x - Math.sign(s.vx) * 20, s.y - 22, { size: 13, color: "#ff8a5c", font: "monospace" });
+      A.Draw.text(ctx, s.text, s.x - Math.sign(s.vx) * 20, s.y - 22, { size: 16, color: "#ff8a5c", font: "monospace" });
     }
   }
   function player(ctx) {
@@ -288,9 +287,9 @@
     const P = S.P, B = S.B, D = A.Draw;
     bar(ctx, 24, 24, 300, 14, P.hp / 100, "#b3261e");
     bar(ctx, 24, 46, 220, 10, P.st / 100, "#3dbf5f");
-    D.text(ctx, `${C.get("souls_flask")} x${P.flasks}`, 24, 76, { size: 16, color: "#ffcf3f", align: "left", font: "Rubik" });
+    D.text(ctx, `${C.get("souls_flask")} x${P.flasks}`, 24, 78, { size: 20, color: "#ffcf3f", align: "left", font: "Rubik" });
     // boss in basso, stile titolo
-    D.text(ctx, C.get("souls_boss_name"), 230, 490, { size: 17, color: "#e8e0d0", align: "left", font: "Georgia, serif" });
+    D.text(ctx, C.get("souls_boss_name"), 230, 488, { size: 20, color: "#e8e0d0", align: "left", font: "Georgia, serif" });
     bar(ctx, 230, 504, 370, 10, B.hp / BOSS_HP, "#b3261e");
     // comandi
     const touch = S.touch;
@@ -331,9 +330,8 @@
 
   GAMES.souls = {
     howto: [
-      "Sconfiggi il boss. Ogni attacco e ogni capriola consumano stamina (barra verde): quando è vuota sei vulnerabile.",
-      "Computer: A/D o frecce per muoverti, J o clic per attaccare, Spazio per rotolare, H per bere e curarti.",
-      "Telefono: frecce in basso a sinistra, bottoni a destra.",
+      "Sconfiggi il boss. Frecce in basso a sinistra per muoverti; a destra ATTACCA, ROTOLA e CURA (puoi premerli mentre cammini).",
+      "Attacchi e capriole consumano stamina (barra verde): quando è vuota sei scoperto.",
       "Quando gli occhi lampeggiano sta per attaccare. Rotolando sei invulnerabile per un attimo: attraversa gli attacchi.",
       "A metà vita si arrabbia e diventa più veloce.",
     ],

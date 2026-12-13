@@ -2,7 +2,11 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffcf3f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>Tan: the game</title>
 <meta name="claude:search" content="Browser game di compleanno a punti: il giocatore impersona il festeggiato in vari minigiochi (ping pong, palestra e altri in arrivo) e scala le classifiche per minigioco e complessiva. Mappa delle fasi della vita in stile poster giallo, personaggi con testa fotografica grande.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11,7 +15,7 @@
 :root{--bg:#ffcf3f;--ink:#1d1a16;--blue:#2952ff;--coral:#ff5a36;--paper:#fff8e6;color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 h1,h2,h3,.disp{font-family:Bungee,Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
 button{font:inherit;cursor:pointer}
 .btn{font-family:Bungee,Impact,sans-serif;font-size:18px;background:var(--ink);color:var(--bg);border:0;border-radius:14px;padding:14px 22px;min-height:48px;box-shadow:0 5px 0 #000;transition:transform .08s}
@@ -54,16 +58,15 @@ form.name input{font:600 18px Rubik;padding:12px 16px;border:3px solid var(--ink
 .stage.final[disabled]{background:#3a352d;color:#c9b97a;box-shadow:0 7px 0 #000}
 .lock{font-family:Bungee;font-size:13px;background:rgba(0,0,0,.12);border-radius:8px;padding:3px 10px}
 .bar{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px;align-items:center}
-/* Gioco */
-#play{background:var(--ink)}
-#play .wrap{max-width:1240px;padding:10px 10px 20px}
-.stagehead{display:flex;justify-content:space-between;align-items:center;color:var(--bg);gap:10px;margin-bottom:8px;flex-wrap:wrap}
-.stagehead h2{font-size:24px}
-.cv{position:relative;width:100%;max-width:calc((100vh - 90px) * 16 / 9);margin:0 auto;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000}
+/* Gioco: a tutto schermo, in orizzontale */
+#play{position:fixed;inset:0;background:#000;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+#play.on{display:grid;place-items:center}
+.cv{position:relative;width:min(calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right)), calc(100vh * 16 / 9));width:min(calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right)), calc(100dvh * 16 / 9));aspect-ratio:16/9;overflow:hidden;background:#000}
 canvas{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none}
-.over{position:absolute;inset:0;display:none;place-items:center;background:rgba(29,26,22,.72);padding:12px}
+.quit{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:50%;border:3px solid var(--ink);background:rgba(255,248,230,.85);color:var(--ink);font:22px/1 Bungee,Impact,sans-serif;display:grid;place-items:center;padding:0;z-index:2}
+.over{position:absolute;inset:0;display:none;place-items:center;background:rgba(29,26,22,.72);padding:12px;z-index:3}
 .over.on{display:grid}
-.card{background:var(--bg);border:4px solid var(--ink);border-radius:22px;padding:22px 24px;max-width:520px;width:100%;text-align:center;box-shadow:0 8px 0 #000;max-height:100%;overflow:auto}
+.card{background:var(--bg);border:4px solid var(--ink);border-radius:22px;padding:22px 24px;max-width:620px;width:100%;text-align:center;box-shadow:0 8px 0 #000;max-height:100%;overflow:auto;-webkit-overflow-scrolling:touch}
 .card h2{font-size:clamp(26px,4vw,40px)}
 .card .score{font-family:Bungee;font-size:clamp(44px,8vw,76px);color:var(--blue);line-height:1}
 .card ul{list-style:none;padding:0;margin:10px 0;font-weight:600}
@@ -134,8 +137,27 @@ canvas.crop{width:240px;height:285px;background:#f0e2b8;border-radius:12px;curso
   .stage h3{font-size:20px}
   .stage svg{width:52px;height:52px}
 }
-.rot{display:none;color:var(--bg);text-align:center;font-weight:600;margin:14px 0 0}
-@media (orientation:portrait) and (max-width:700px){.rot{display:block}}
+.rotate{display:none;position:absolute;inset:0;z-index:5;background:var(--ink);color:var(--bg);place-items:center;text-align:center;padding:24px}
+.rotate div{display:grid;gap:18px;justify-items:center}
+.rotate svg{width:110px;height:110px;animation:turn 2.2s ease-in-out infinite}
+.rotate p{font:22px/1.2 Bungee,Impact,sans-serif;margin:0}
+.rotate .small{font:15px/1.4 Rubik,sans-serif;opacity:.85;max-width:22em}
+.rotate .btn{margin-top:6px}
+@keyframes turn{0%,20%{transform:rotate(0)}50%,80%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+@media (orientation:portrait){#play .rotate{display:grid}}
+/* telefono in orizzontale: schede compatte */
+@media (max-height:520px){
+  .over{padding:6px}
+  .card{padding:10px 16px;border-radius:16px;border-width:3px;box-shadow:0 5px 0 #000}
+  .card h2{font-size:22px}
+  .card .score{font-size:40px}
+  .howto{font-size:13.5px;line-height:1.35;margin:6px 0 8px}
+  .howto li{margin:2px 0}
+  .card ul{margin:4px 0;font-size:14px;line-height:1.35}
+  .card .meme{margin:4px 0 8px;font-size:13px}
+  .card .small{margin:4px 0;font-size:12px}
+  .card .btn{font-size:15px;padding:9px 16px;min-height:44px}
+}
 @media (max-width:460px){.path{grid-template-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -179,16 +201,18 @@ canvas.crop{width:240px;height:285px;background:#f0e2b8;border-radius:12px;curso
 </section>
 
 <section id="play" class="screen">
-  <div class="wrap">
-    <div class="stagehead">
-      <h2 id="playTitle"></h2>
-      <button class="btn alt" id="quit">Mappa</button>
+  <div class="cv">
+    <canvas id="cv" width="960" height="540"></canvas>
+    <button class="quit" id="quit" aria-label="Torna alla mappa">✕</button>
+    <div class="over" id="over"><div class="card" id="card"></div></div>
+  </div>
+  <div class="rotate" role="alert">
+    <div>
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="20" y="6" width="24" height="52" rx="5" fill="none" stroke="#ffcf3f" stroke-width="4"/><circle cx="32" cy="50" r="2.5" fill="#ffcf3f"/></svg>
+      <p>Gira il telefono</p>
+      <p class="small">Si gioca in orizzontale. Se non ruota, togli il blocco della rotazione.</p>
+      <button class="btn alt" id="quitRot">Torna alla mappa</button>
     </div>
-    <div class="cv">
-      <canvas id="cv" width="960" height="540"></canvas>
-      <div class="over" id="over"><div class="card" id="card"></div></div>
-    </div>
-    <p class="rot">Gira il telefono in orizzontale per giocare più comodo.</p>
   </div>
 </section>
 
@@ -214,15 +238,15 @@ canvas.crop{width:240px;height:285px;background:#f0e2b8;border-radius:12px;curso
   </div>
 </section>
 
-<script src="js/config.js?v=4"></script>
-<script src="js/content.js?v=4"></script>
-<script src="js/core.js?v=4"></script>
-<script src="js/pingpong.js?v=4"></script>
-<script src="js/gym.js?v=4"></script>
-<script src="js/rival.js?v=4"></script>
-<script src="js/fashion.js?v=4"></script>
-<script src="js/souls.js?v=4"></script>
-<script src="js/app.js?v=4"></script>
-<script src="js/admin.js?v=4"></script>
+<script src="js/config.js?v=5"></script>
+<script src="js/content.js?v=5"></script>
+<script src="js/core.js?v=5"></script>
+<script src="js/pingpong.js?v=5"></script>
+<script src="js/gym.js?v=5"></script>
+<script src="js/rival.js?v=5"></script>
+<script src="js/fashion.js?v=5"></script>
+<script src="js/souls.js?v=5"></script>
+<script src="js/app.js?v=5"></script>
+<script src="js/admin.js?v=5"></script>
 </body>
 </html>

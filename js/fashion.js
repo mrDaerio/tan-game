@@ -10,7 +10,7 @@
   const THEMES = C.THEMES;
   const KEYS = ["ArrowLeft", "ArrowUp", "ArrowRight"];
   const GLYPH = ["◀", "▲", "▶"];
-  const LANE_X = [700, 790, 880], HIT_Y = 452, ROUNDS = 3;
+  const LANE_X = [672, 782, 892], LANE_GAP = 110, HIT_Y = 452, ROUNDS = 3;
 
   let A, S;
 
@@ -51,7 +51,7 @@
     const I = A.input, out = [];
     KEYS.forEach((k, i) => { if (I.keysPressed.has(k)) out.push(i); });
     if (I.keysPressed.has("a")) out.push(0); if (I.keysPressed.has("w") || I.keysPressed.has("s")) out.push(1); if (I.keysPressed.has("d")) out.push(2);
-    if (I.pressed && I.y > 330 && I.x > 650) out.push(clamp(Math.round((I.x - LANE_X[0]) / 90), 0, 2));
+    for (const p of I.taps) if (p.y > 200 && p.x > 610) out.push(clamp(Math.round((p.x - LANE_X[0]) / LANE_GAP), 0, 2)); // più dita insieme
     return out;
   }
 
@@ -182,7 +182,7 @@
       D.text(ctx, String(i + 1), -96, -118, { size: 22, color: "#fff", stroke: "#1d1a16" });
       ctx.restore();
     });
-    D.text(ctx, "Clicca una foto, oppure premi 1, 2 o 3", 480, 512, { size: 16, color: "#ffcf3f", font: "Rubik" });
+    D.text(ctx, "Tocca la foto che vuoi", 480, 512, { size: 20, color: "#ffcf3f", font: "Rubik" });
   }
   function drawWalk(ctx) {
     const D = A.Draw;
@@ -192,22 +192,22 @@
     // maxischermo con la foto dell'outfit
     D.rrect(ctx, 30, 190, 170, 200, 10); ctx.fillStyle = "#fff"; ctx.fill();
     photo(ctx, A.images[S.fit.id], 38, 198, 154, 160);
-    D.text(ctx, S.fit.name, 115, 374, { size: 13 });
+    D.text(ctx, S.fit.name, 115, 374, { size: 15 });
     drawChar(ctx, { x: 480 + Math.sin(S.t * 3.5) * 10, y, h, face: "face_main", shirt: S.fit.shirt, pants: S.fit.pants, armL: 0.2 + sway, armR: 0.2 - sway, legSpread: 10 + Math.abs(Math.sin(S.t * 7)) * 10, tank: false });
     // corsie
     for (let i = 0; i < 3; i++) {
       const x = LANE_X[i];
-      ctx.fillStyle = "rgba(255,255,255,.08)"; ctx.fillRect(x - 38, 160, 76, 380);
-      ctx.strokeStyle = "#ffcf3f"; ctx.lineWidth = 4; ctx.strokeRect(x - 34, HIT_Y - 24, 68, 48);
+      ctx.fillStyle = "rgba(255,255,255,.08)"; ctx.fillRect(x - 52, 160, 104, 380);
+      ctx.strokeStyle = "#ffcf3f"; ctx.lineWidth = 4; ctx.strokeRect(x - 46, HIT_Y - 28, 92, 56);
       D.text(ctx, GLYPH[i], x, HIT_Y + 52, { size: 26, color: "#ffcf3f" });
     }
     for (const nt of S.notes) {
       if (nt.done) continue;
       const ny = HIT_Y - (nt.at - S.t) * SPEED; if (ny < 150 || ny > 560) continue;
-      D.rrect(ctx, LANE_X[nt.lane] - 30, ny - 20, 60, 40, 10); ctx.fillStyle = "#ff5a36"; ctx.fill();
+      D.rrect(ctx, LANE_X[nt.lane] - 40, ny - 22, 80, 44, 10); ctx.fillStyle = "#ff5a36"; ctx.fill();
       D.text(ctx, GLYPH[nt.lane], LANE_X[nt.lane], ny + 1, { size: 20, color: "#fff" });
     }
-    if (S.t < 1.4) D.text(ctx, "Sfila a tempo: frecce o tocca le corsie", 480, 200, { size: 22, color: "#fff", stroke: "#1d1a16" });
+    if (S.t < 1.4) D.text(ctx, "Tocca la colonna quando la nota arriva", 480, 200, { size: 22, color: "#fff", stroke: "#1d1a16" });
     if (S.comment && S.t < 2.2) D.text(ctx, S.comment, 480, 160, { size: 18, color: "#ffcf3f", font: "Rubik" });
   }
   function drawPose(ctx) {
@@ -225,7 +225,7 @@
     });
     const left = Math.max(0, S.poseLimit - S.t);
     if (S.seqI < S.seq.length) { ctx.fillStyle = "#fff"; ctx.fillRect(560, 300, 280 * left / S.poseLimit, 10); }
-    for (let i = 0; i < 3; i++) { D.rrect(ctx, LANE_X[i] - 36, HIT_Y - 26, 72, 52, 12); ctx.fillStyle = "#ffcf3f"; ctx.fill(); D.text(ctx, GLYPH[i], LANE_X[i], HIT_Y, { size: 24 }); }
+    for (let i = 0; i < 3; i++) { D.rrect(ctx, LANE_X[i] - 48, HIT_Y - 30, 96, 60, 12); ctx.fillStyle = "#ffcf3f"; ctx.fill(); D.text(ctx, GLYPH[i], LANE_X[i], HIT_Y, { size: 24 }); }
   }
   function drawRival(ctx) {
     const D = A.Draw, j = S.judge, p = clamp(S.t / 3, 0, 1);
@@ -257,8 +257,8 @@
   GAMES.moda = {
     howto: [
       "Tre round, ognuno con un tema. Scegli l'outfit giusto tra le foto: l'abbinamento vale punti.",
-      "Sfila a tempo: premi le frecce (o tocca le corsie) quando le note arrivano sul riquadro giallo.",
-      "Posa finale: ripeti la sequenza di frecce prima che scada il tempo.",
+      "Sfila a tempo: tocca la colonna giusta, a destra, quando la nota arriva sul riquadro giallo.",
+      "Posa finale: tocca le colonne nell'ordine delle frecce, prima che scada il tempo.",
       "Poi sfila il modello rivale e la giuria vota. Vinci 2 round su 3.",
     ],
     memeList: "moda",
