@@ -39,10 +39,13 @@
     avChoice = Players.mine || "m";
     document.querySelectorAll(".avopt[data-av]").forEach((b) => { b.querySelector("img").src = Players.src(b.dataset.av); });
     const mine = Players.mine;
-    if (mine && mine !== "m" && mine !== "f") { $("#avSelfieImg").src = mine; $("#avSelfie").classList.add("has"); }
+    clearSelfieTile();
+    if (isSelfie(mine)) { $("#avSelfieImg").src = mine; $("#avSelfie").classList.add("has"); }
     $("#avMsg").textContent = "";
     markAvatar(); show("avatar");
   }
+  const isSelfie = (av) => !!av && av !== "m" && av !== "f";
+  function clearSelfieTile() { $("#avSelfieImg").removeAttribute("src"); $("#avSelfie").classList.remove("has"); }
   function markAvatar() {
     document.querySelectorAll(".avopt[data-av]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.av === avChoice)));
     $("#avSelfie").setAttribute("aria-pressed", String(avChoice !== "m" && avChoice !== "f"));
@@ -67,7 +70,8 @@
   $("#avFile").addEventListener("change", onSelfie);
   $("#avGo").addEventListener("click", async () => {
     $("#avMsg").textContent = "Salvo…";
-    try { await Players.save(Player.name, avChoice); } catch (err) { console.warn(err); }
+    try { await Players.save(Player.name, avChoice); }
+    catch (err) { console.warn(err); } // senza database l'avatar resta solo su questo telefono
     renderHub(); show("hub");
   });
 

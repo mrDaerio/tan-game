@@ -95,7 +95,9 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 create policy "selfies: caricano tutti" on storage.objects for insert to anon, authenticated with check (bucket_id = 'selfies');
 create policy "selfies: cancella solo admin" on storage.objects for delete to authenticated
   using (bucket_id = 'selfies' and (auth.jwt() ->> 'email') = 'dario@example.com');
+create policy "selfies: elenca solo admin" on storage.objects for select to authenticated
+  using (bucket_id = 'selfies' and (auth.jwt() ->> 'email') = 'dario@example.com');
 ```
 
-Nessuno tranne l'admin può modificare contenuti o cancellare punteggi; chiunque può aggiungere punteggi, caricare un selfie e scegliere l'avatar di un nome (è un gioco tra amici: chi conosce un nome può cambiarne l'avatar).
+Nessuno tranne l'admin può modificare contenuti o cancellare punteggi; chiunque può aggiungere punteggi, caricare un selfie e scegliere l'avatar di un nome (è un gioco tra amici: chi conosce un nome può cambiarne l'avatar). Avatar e selfie si cancellano solo dal pannello admin, sezione Avatar.
 I progetti Supabase gratuiti vanno in pausa dopo circa una settimana senza visite: si riattivano dalla dashboard.

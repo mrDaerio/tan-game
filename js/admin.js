@@ -152,11 +152,12 @@
     const groups = [...new Set(C.SLOTS.map((s) => s.group))];
     root().innerHTML = `<div class="adbar"><span>Accesso come <b>${esc(Sess.get()?.email)}</b></span>
         <button class="btn alt" id="adOut">Esci</button></div>
-      <nav class="adnav">${groups.map((g) => `<a href="#admin" data-go="${esc(g)}">${esc(g)}</a>`).join("")}<a href="#admin" data-go="Classifica">Classifica</a></nav>
+      <nav class="adnav">${groups.map((g) => `<a href="#admin" data-go="${esc(g)}">${esc(g)}</a>`).join("")}<a href="#admin" data-go="Avatar">Avatar</a><a href="#admin" data-go="Classifica">Classifica</a></nav>
       ${groups.map((g) => `<section class="adgroup" data-g="${esc(g)}"><h3>${esc(g)}</h3><div class="slots">${C.SLOTS.filter((s) => s.group === g).map(slotHtml).join("")}</div></section>`).join("")}
+      <section class="adgroup" data-g="Avatar"><h3>Avatar e selfie</h3><p class="small">Gli avatar scelti dai giocatori e i selfie caricati. Cancellare un avatar elimina anche il suo selfie; il giocatore torna all'avatar di base. Ogni giocatore può cancellare solo il proprio dalla schermata Avatar.</p><div id="adPlayers">Caricamento…</div></section>
       <section class="adgroup" data-g="Classifica"><h3>Classifica</h3><p class="small">Ultimi punteggi salvati. Elimina quelli di prova o sospetti.</p><div id="adScores">Caricamento…</div></section>`;
     $("#adOut").onclick = () => { Sess.clear(); location.hash = ""; };
-    loadScores();
+    loadScores(); loadPlayers();
   }
   function refreshSlot(key) {
     const el = $("#slot-" + key); if (!el) return;
@@ -187,6 +188,24 @@
     } catch (e) { $("#adScores").textContent = "Non riesco a leggere i punteggi."; }
   }
 
+  async function loadPlayers() {
+    const box = $("#adPlayers");
+    try {
+      const [pr, fr] = await Promise.all([
+        fetch(BASE + "/rest/v1/players?select=name,avatar,updated_at&order=updated_at.desc", { headers: { apikey: KEY } }),
+        api("/storage/v1/object/list/selfies", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prefix: "", limit: 1000, sortBy: { column: "created_at", order: "desc" } }) }),
+      ]);
+      const players = await pr.json(), files = (await fr.json()).filter((f) => f.id);
+      const used = new Set(players.map((p) => Players.pathOf(p.avatar)).filter(Boolean));
+      const orphans = files.filter((f) => !used.has(f.name));
+      const img = (src) => `<img src="${esc(src)}" alt="" loading="lazy">`;
+      box.innerHTML = (players.length ? `<table class="lb adav"><tbody>${players.map((p) => `<tr><td class="av">${img(Players.src(p.avatar))}</td><td>${esc(p.name)}</td><td>${Players.pathOf(p.avatar) ? "selfie" : p.avatar === "f" ? "Lei" : "Lui"}</td>
+          <td><button class="linkbtn" data-delplayer="${esc(p.name)}" data-file="${esc(Players.pathOf(p.avatar) || "")}">Cancella</button></td></tr>`).join("")}</tbody></table>` : "<p>Nessun avatar scelto.</p>")
+        + (orphans.length ? `<h4>Selfie caricati ma non usati</h4><div class="adorph">${orphans.map((f) => `<figure>${img(BASE + "/storage/v1/object/public/selfies/" + encodeURIComponent(f.name))}<button class="linkbtn" data-delfile="${esc(f.name)}">Cancella</button></figure>`).join("")}</div>` : "");
+    } catch (e) { console.warn(e); box.textContent = "Non riesco a leggere avatar e selfie: " + e.message; }
+  }
+  const deleteFiles = async (paths) => { if (paths.length) await api("/storage/v1/object/selfies", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prefixes: paths }) }); };
+
   // ---------- Azioni ----------
   document.addEventListener("click", async (e) => {
     const t = e.target, d = t.dataset || {};
@@ -205,11 +224,21 @@
         if (!ok) status("outfits", "Attenzione: qualche tema non ha un outfit da 2 o 3. Salvo lo stesso.");
         await commit("outfits", outfitDraft.filter((o) => o.img));
       }
+      if (d.delplayer !== undefined && d.delplayer !== "") {
+        if (!confirm(`Cancellare l'avatar di ${d.delplayer}${d.file ? " e il suo selfie" : ""}? Non si può recuperare.`)) return;
+        await api("/rest/v1/players?name=eq." + encodeURIComponent(d.delplayer), { method: "DELETE" });
+        await deleteFiles(d.file ? [d.file] : []);
+        delete Players.map[d.delplayer]; t.closest("tr").remove();
+      }
+      if (d.delfile) {
+        if (!confirm("Cancellare questo selfie? Non si può recuperare.")) return;
+        await deleteFiles([d.delfile]); t.closest("figure").remove();
+      }
       if (d.delscore) {
         await api("/rest/v1/scores?id=eq." + encodeURIComponent(d.delscore), { method: "DELETE" });
         t.closest("tr").remove();
       }
-    } catch (err) { console.warn(err); const k = t.closest(".slot")?.id?.slice(5); if (k) status(k, "Errore: " + err.message); }
+    } catch (err) { console.warn(err); const k = t.closest(".slot")?.id?.slice(5); if (k) status(k, "Errore: " + err.message); else alert("Errore: " + err.message); }
   });
   document.addEventListener("input", (e) => {
     const d = e.target.dataset || {}; if (!outfitDraft) return;

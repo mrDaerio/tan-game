@@ -393,20 +393,24 @@
         for (const p of await r.json()) { this.map[p.name] = p.avatar; this.key(p.avatar); }
       } catch (e) { console.warn("avatar non caricati", e); }
     },
+    headers(extra = {}) { return { apikey: supa().key, ...extra }; },
+    pathOf(url) { const m = /\/object\/public\/selfies\/(.+)$/.exec(url || ""); return m ? decodeURIComponent(m[1]) : null; },
     async uploadSelfie(blob) {
       const s = supa(); if (!s) throw new Error("Database non configurato");
       const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${blob.type === "image/png" ? "png" : "jpg"}`;
-      const r = await fetch(`${s.url}/storage/v1/object/selfies/${path}`, { method: "POST", headers: { apikey: s.key, "Content-Type": blob.type }, body: blob });
+      const r = await fetch(`${s.url}/storage/v1/object/selfies/${path}`, { method: "POST", headers: this.headers({ "Content-Type": blob.type }), body: blob });
       if (!r.ok) throw new Error("Caricamento non riuscito (" + r.status + ")");
       return `${s.url}/storage/v1/object/public/selfies/${path}`;
     },
     async save(name, av) {
       Store.set("avatar", av); this.map[name] = av; this.key(av);
-      const s = supa(); if (!s || !name) return;
-      const r = await fetch(s.url + "/rest/v1/players", { method: "POST",
-        headers: { apikey: s.key, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
-        body: JSON.stringify({ name, avatar: av, updated_at: new Date().toISOString() }) });
-      if (!r.ok) throw new Error("Salvataggio non riuscito (" + r.status + ")");
+      const s = supa();
+      if (s && name) {
+        const r = await fetch(s.url + "/rest/v1/players", { method: "POST",
+          headers: this.headers({ "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" }),
+          body: JSON.stringify({ name, avatar: av, updated_at: new Date().toISOString() }) });
+        if (!r.ok) throw new Error("Salvataggio non riuscito (" + r.status + ")");
+      }
     },
     // avversario a caso tra gli avatar caricati (all'inizio i due di default)
     pickOpponent(exclude) {
