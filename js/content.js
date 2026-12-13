@@ -105,6 +105,7 @@
     // ---------- Softair ----------
     { key: "music_softair", group: "Softair", type: "playlist", label: "Musica della partita", where: "A ogni partita ne parte una a caso tra quelle caricate (nessuna = niente musica)", def: [] },
     { key: "softair_boss_name", group: "Softair", type: "text", label: "Nome del boss finale", where: "Annuncio dopo la terza ondata, sopra la sua testa, riepilogo finale", def: "IL CAMPER" },
+    { key: "softair_headshot_line", group: "Softair", type: "text", label: "Cosa dice Tan quando fa headshot al boss", where: "Fumetto nell'impact frame del colpo in testa al boss, e sopra Tan subito dopo", def: "CE L'HO IN TIRO!" },
     { key: "softair_boss_face", group: "Softair", type: "face", label: "Faccia del boss finale", where: "Sulla testa del boss (vuoto = maschera e occhiali da softair)", def: "" },
     { key: "softair_kill", group: "Softair", type: "list", label: "Frasi quando colpisci qualcuno", where: "Sopra l'avversario colpito", def: ["COLPITO!", "Alza la mano!", "Chiamalo!", "Fuori!", "Torna al respawn."] },
     { key: "softair_hit_me", group: "Softair", type: "list", label: "Frasi quando colpiscono Tan", where: "Al centro dello schermo quando perdi una vita", def: ["COLPITO! (Tan alza la mano, onesto)", "Era di rimbalzo, giuro.", "Mi ha preso la borraccia.", "Ok, questo l'ho sentito."] },

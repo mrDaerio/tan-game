@@ -3,7 +3,7 @@
 {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const rnd = (a, b) => a + Math.random() * (b - a);
-  const MAG = 20, FIRE = 0.12, RELOAD = 1.0, LIVES = 3;
+  const MAG = 20, FIRE = 0.12, RELOAD = 1.0, LIVES = 3, BOSS_HP = 24, IMPACT = 1.15;
   const TAN = { x: 175, y: 548, h: 300 };
   // ripari: x, base y, scala, tipo
   const COVERS = [
@@ -24,6 +24,7 @@
       enemies: [], bbs: [], pop: new A.Popups(), shake: 0, flash: 0,
       lives: LIVES, ammo: MAG, fireCD: 0, reload: 0, exp: 0, forced: 0, face: "face_main", faceT: 0,
       shots: 0, hits: 0, heads: 0, kills: 0, refs: 0, score: 0, end: null, endT: 0,
+      impact: null, lastImpact: -9, bossHeads: 0, tiro: 0,
       aim: { x: 600, y: 300 }, trees: Array.from({ length: 14 }, (_, i) => ({ x: i * 75 + rnd(-20, 20), h: rnd(70, 140) })),
     };
   }
@@ -35,7 +36,7 @@
     if (!free.length) return false;
     const c = free[Math.floor(Math.random() * free.length)];
     const W = WAVES[Math.min(S.wave, WAVES.length - 1)];
-    S.enemies.push({ c, type, st: "rise", t: 0, r: 0, dx: rnd(-0.25, 0.25), hp: type === "zombie" ? 2 : type === "boss" ? 6 : 1,
+    S.enemies.push({ c, type, st: "rise", t: 0, r: 0, dx: rnd(-0.25, 0.25), hp: type === "zombie" ? 2 : type === "boss" ? BOSS_HP : 1,
       aim: type === "boss" ? 0.75 : W.aim * rnd(0.85, 1.15), stay: rnd(1.4, 2.0), raised: 0 });
     return true;
   }
@@ -57,6 +58,11 @@
     e.hp -= kind === 2 ? 2 : 1;
     S.hits++; if (kind === 2) S.heads++;
     A.sfx("tock");
+    // colpo in testa al boss: impact frame (non più di uno ogni 1,6 secondi, sennò una raffica li incatena)
+    if (e.type === "boss" && kind === 2) {
+      S.bossHeads++; S.score += 120; S.tiro = 2.2; S.face = "face_grin"; S.faceT = 2.2;
+      if (S.t - S.lastImpact > 1.6) { S.impact = { t: 0, x: p.x, y: p.foot - 182 * p.s, last: e.hp <= 0 }; S.lastImpact = S.t; A.sfx("win"); }
+    }
     if (e.hp > 0) {
       if (e.type === "zombie") S.pop.add(pickText("softair_zombie"), p.x, p.foot - 220 * p.s, { size: 18, color: "#fff", life: 1.1 });
       if (e.type === "boss") { e.flash = 0.12; S.score += 80; }
@@ -100,7 +106,10 @@
   // ---------- Aggiornamento ----------
   function update(dt) {
     const I = A.input;
+    // durante l'impact frame il gioco si ferma
+    if (S.impact) { S.impact.t += dt; if (S.impact.t > IMPACT) { S.impact = null; S.shake = 0.5; } return; }
     S.t += dt; S.pop.update(dt); S.shake = Math.max(0, S.shake - dt); S.flash = Math.max(0, S.flash - dt);
+    S.tiro = Math.max(0, S.tiro - dt);
     S.faceT -= dt; if (S.faceT <= 0) S.face = "face_main";
     S.forced = Math.max(0, S.forced - dt);
 
@@ -165,6 +174,7 @@
     A.finish(score, [
       win ? `${C.get("softair_boss_name")}: eliminato` : `Fuori gioco all'ondata ${Math.min(S.wave + 1, 4)}`,
       `Avversari eliminati: ${S.kills} · colpi in testa: ${S.heads}`,
+      ...(S.bossHeads ? [`Headshot a ${C.get("softair_boss_name")}: ${S.bossHeads} (ce l'aveva in tiro)`] : []),
       `Precisione: ${Math.round(acc * 100)}%`,
       S.refs ? `Arbitri colpiti: ${S.refs} (vergogna)` : `Vite rimaste: ${S.lives}`,
     ]);
@@ -249,7 +259,12 @@
     // etichette sopra la testa (fuori dal ritaglio)
     const top = f - 245 * s;
     if (ref && e.r > 0.6) A.Draw.text(ctx, "ARBITRO: non sparare", x, top, { size: 15, color: "#fff", stroke: "#1d1a16", sw: 4 });
-    if (boss && e.r > 0.6) A.Draw.text(ctx, C.get("softair_boss_name") + "  " + "●".repeat(Math.max(0, e.hp)), x, top, { size: 16, color: "#ffcf3f", stroke: "#1d1a16", sw: 4 });
+    if (boss && e.r > 0.6) {
+      A.Draw.text(ctx, C.get("softair_boss_name"), x, top - 12, { size: 16, color: "#ffcf3f", stroke: "#1d1a16", sw: 4 });
+      const bw = 110, k = Math.max(0, e.hp) / BOSS_HP;
+      ctx.fillStyle = "#1d1a16"; ctx.fillRect(x - bw / 2 - 3, top + 2, bw + 6, 12);
+      ctx.fillStyle = k > 0.5 ? "#ffcf3f" : k > 0.25 ? "#ff8a3c" : "#ff3b2f"; ctx.fillRect(x - bw / 2, top + 5, bw * k, 6);
+    }
     if (e.st === "aim" && e.r >= 1) {
       const k = e.t / e.aim;
       if (Math.sin(S.t * (14 + k * 30)) > -0.2) A.Draw.text(ctx, "!", x, top + (ref ? 0 : 10), { size: 30 + k * 10, color: "#ff3b2f", stroke: "#fff", sw: 4 });
@@ -311,7 +326,55 @@
       D.text(ctx, S.end === "win" ? "PARTITA VINTA" : "FUORI GIOCO", 480, 250, { size: 56, color: S.end === "win" ? "#ffcf3f" : "#ff5a36", stroke: "#1d1a16", sw: 8 });
     }
   }
+  // ---------- Impact frame del colpo in testa ----------
+  function impactDraw(ctx) {
+    const I = S.impact, t = I.t, inv = t < 0.1 || (t > 0.42 && t < 0.5), D = A.Draw;
+    const bg = inv ? "#fff" : "#120a0a", fg = inv ? "#120a0a" : "#fff";
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, 960, 540);
+    // lo zoom va dal punto colpito al centro destro
+    const k = Math.min(1, t / 0.18), cx = I.x + (640 - I.x) * k, cy = I.y + (250 - I.y) * k;
+    ctx.fillStyle = inv ? "#ff3b2f" : "#5a0d0d"; ctx.beginPath(); ctx.arc(cx, cy, 120 + 140 * k, 0, 7); ctx.fill();
+    ctx.fillStyle = fg;
+    for (let i = 0; i < 90; i++) {
+      const a = (i / 90) * Math.PI * 2 + Math.sin(i * 7.7 + Math.floor(t * 14)) * 0.04, w = 0.01 + ((i * 37) % 10) / 500, r0 = 150 + ((i * 53) % 80);
+      ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+      ctx.lineTo(cx + Math.cos(a - w) * 1100, cy + Math.sin(a - w) * 1100); ctx.lineTo(cx + Math.cos(a + w) * 1100, cy + Math.sin(a + w) * 1100); ctx.fill();
+    }
+    // la testa del boss colpita, in grande
+    ctx.save(); ctx.translate(cx, cy + 40); const sc = 1.6 + k * 1.2; ctx.scale(sc, sc);
+    const img = C.get("softair_boss_face") && A.images.softair_boss_face;
+    if (img) ctx.drawImage(img, -36, -52, 72, 86);
+    else {
+      ctx.fillStyle = inv ? "#333" : "#e8b48f"; ctx.beginPath(); ctx.ellipse(0, 0, 26, 30, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = "#1d1a16"; ctx.fillRect(-26, 4, 52, 26); ctx.fillStyle = "#2a2f36"; ctx.fillRect(-27, -16, 54, 16);
+      ctx.fillStyle = "#8fd3ff"; ctx.fillRect(-21, -13, 18, 10); ctx.fillRect(3, -13, 18, 10);
+    }
+    ctx.fillStyle = inv ? "#120a0a" : "#2b2a20"; ctx.beginPath(); ctx.ellipse(0, -26, 30, 16, 0, Math.PI, 0); ctx.fill();
+    ctx.restore();
+    // il pallino che si schiaccia sull'elmetto
+    const sq = Math.min(1, t / 0.12);
+    ctx.fillStyle = "#fffbe0"; ctx.strokeStyle = "#120a0a"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.ellipse(cx - 6, cy - 36 * (1.6 + k * 1.2) / 1.6, 16 + 10 * sq, 16 - 8 * sq, 0, 0, 7); ctx.fill(); ctx.stroke();
+    D.text(ctx, I.last ? "HEADSHOT FINALE!" : "HEADSHOT!", cx, 70, { size: 54, color: "#ff3b2f", stroke: inv ? "#fff" : "#000", sw: 9 });
+    // Tan in primo piano col fumetto
+    const tk = Math.min(1, Math.max(0, (t - 0.15) / 0.2)), tx = -160 + tk * 330;
+    const face = A.images.face_grin || A.images.face_main;
+    if (face) { ctx.save(); ctx.translate(tx, 360); ctx.rotate(-0.08); ctx.drawImage(face, -130, -155, 260, 310); ctx.restore(); }
+    if (t > 0.3) {
+      const txt = C.get("softair_headshot_line") || "CE L'HO IN TIRO!";
+      let fs = 32; ctx.font = `${fs}px Bungee, Impact, sans-serif`;
+      while (fs > 18 && ctx.measureText(txt).width > 470) { fs--; ctx.font = `${fs}px Bungee, Impact, sans-serif`; }
+      const w = ctx.measureText(txt).width * 1.12 + 56, bx = 250, by = 400;
+      D.rrect(ctx, bx, by, w, 78, 22); ctx.fillStyle = "#fff"; ctx.fill(); ctx.strokeStyle = "#120a0a"; ctx.lineWidth = 5; ctx.stroke();
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(bx + 4, by + 30); ctx.lineTo(bx - 34, by + 46); ctx.lineTo(bx + 4, by + 52); ctx.fill();
+      const pop = 1 + Math.max(0, 0.25 - (t - 0.3)) * 0.45;
+      ctx.save(); ctx.translate(bx + w / 2, by + 41); ctx.scale(pop, pop);
+      D.text(ctx, txt, 0, 0, { size: fs, color: "#120a0a" }); ctx.restore();
+    }
+  }
+
   function draw(ctx) {
+    if (S.impact) { ctx.save(); ctx.translate(rnd(-5, 5), rnd(-5, 5)); impactDraw(ctx); ctx.restore(); return; }
     ctx.save();
     if (S.shake > 0) ctx.translate(rnd(-8, 8) * S.shake * 2, rnd(-8, 8) * S.shake * 2);
     field(ctx);
@@ -325,6 +388,10 @@
       if (b.done && b.t < 0.2) { ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(b.x, b.y, 6 + (b.t - 0.12) * 80, 0, 7); ctx.stroke(); }
     }
     tan(ctx); myCover(ctx);
+    if (S.tiro > 0) { // Tan lo ripete anche dopo l'impact frame
+      const txt = C.get("softair_headshot_line") || "CE L'HO IN TIRO!";
+      A.Draw.text(ctx, txt, TAN.x + 40, 250 + (1 - S.exp) * 120, { size: 22, color: "#fff", stroke: "#1d1a16", sw: 5 });
+    }
     S.pop.draw(ctx);
     ctx.restore();
     if (S.flash > 0) { ctx.fillStyle = `rgba(255,40,30,${S.flash * 0.6})`; ctx.fillRect(0, 0, 960, 540); }
@@ -337,7 +404,7 @@
       "Lascia il dito: Tan si ripara e ricarica i pallini.",
       "Quando un avversario mostra il ! e il laser sta per sparare: riparati in tempo. Tre colpi e sei fuori.",
       "Non sparare all'arbitro (gilet arancione). Alcuni non chiamano i colpi: vanno presi due volte.",
-      "Tre ondate, poi arriva il boss.",
+      "Tre ondate, poi arriva il boss: è duro a morire. Miragli alla testa.",
     ],
     memeList: "softair",
     init(api) { A = api; reset(); },
